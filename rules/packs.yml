@@ -1,0 +1,24 @@
+# Public RuleJig packs. Private namespaces are omitted from the mirror.
+
+namespaces:
+  rj: public
+
+packs:
+  always:
+    - rj/source-of-truth-no-symlink-pointers
+    - rj/prompt-user-browser-device-auth
+  sdlc/standard:
+    - rj/bug-reproduce-rootcause-regression
+    - rj/rca-timeline-before-fix
+    - rj/story-complete-pr-and-tests
+    - rj/pr-test-plan-context
+    - rj/docs-runbooks-freshness
+    - rj/sprint-close-requires-retro
+    - rj/kill-dev-server-before-spawn
+    - rj/dev-rc-daemons
+    - rj/large-downloads-use-downloader
+    - rj/github-parent-issue
+    - rj/story-open-while-children-open
+    - rj/github-project-name-and-url
+    - rj/e2e-prefer-data-testid
+    - rj/no-redact-comments

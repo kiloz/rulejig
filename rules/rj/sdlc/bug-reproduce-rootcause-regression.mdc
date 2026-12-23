@@ -1,0 +1,18 @@
+---
+description: Every bug — reproduce, root-cause, fix, add regression tests before claiming done
+alwaysApply: true
+---
+
+# Bug Fix Contract (Reproduce → Root Cause → Regression Test)
+
+When the user reports a bug (or CI/E2E fails unexpectedly):
+
+1. **Reproduce** with evidence (browser, curl, failing test, or log). Do not guess-fix from the report alone.
+2. **Root-cause** before patching symptoms. Prefer the smallest fix that addresses the cause. Write a failure timeline and look earlier than the obvious red line (`rj/rca-timeline-before-fix`).
+3. **Regression test** that fails without the fix and passes with it (unit, integration, or E2E as appropriate).
+4. **Do not** disable failing checks, broaden timeouts to hide flakes, or weaken AuthZ/RLS/security gates to make green.
+5. Document the failure mode in the matching `docs/runbook/RunBook_Help.md` (or mission runbook Help) when it is an ops/config footgun; keep product design updates in the matching EDD.
+
+This is a Software Factory invariant — same bar for humans and agents.
+
+Source: extracted from `kiloz/www-mydatawiz2`; owned by `kiloz/www-softwareFactory`.

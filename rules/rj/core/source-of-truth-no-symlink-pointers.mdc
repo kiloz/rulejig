@@ -1,0 +1,41 @@
+---
+description: Store work at the real SoT; do not use symlinks as stand-ins for files you own
+alwaysApply: true
+---
+
+# Source of Truth — No Symlink File Pointers
+
+## Rule
+
+1. **Pick one canonical location** for each artifact (repo path, package, config tree) and **write the real file there**.
+2. **Do not** create symbolic links that pretend to be the file (e.g. `~/setup_foo.sh` → `…/repo/scripts/setup_foo.sh`) so agents or humans “find” a second copy. That duplicates discovery paths and drifts when one side moves.
+3. Prefer **documentation**, **PATH entries to the SoT directory**, or **task-runner recipes** (`just` / Make) over link farms.
+4. When a convenience launcher is truly needed, use a **real wrapper script** that `exec`s the SoT path (a few lines of shell), not a symlink — and document that the wrapper is not the SoT.
+
+## Credible exceptions (allowed)
+
+Symlinks remain appropriate when the **platform or package manager** requires them, or when the link **is** the designed interface:
+
+| Exception | Why |
+| :--- | :--- |
+| `init.d` / `rcN.d` `S##`/`K##` ordering links | SysV start-order contract |
+| `systemd` generator / alias units | Unit aliasing by design |
+| Debian/Ubuntu `fdfind` → `fd` (or similar) | Distro binary naming; not our content SoT |
+| `node_modules/.bin` shims | Package manager tooling |
+| Language version managers (`current` → version) | Toolchain layout |
+| Cursor/plugin caches under `~/.cursor` we do not own | Third-party layout |
+
+If unsure: **store the bytes in the repo (or package) that owns the concern**, and point docs/PATH at that directory.
+
+## Anti-patterns
+
+- ❌ `ln -s ~/ _src/computer/c-igor/scripts/setup/*.sh ~/setup_*.sh` as the supported entrypoint
+- ❌ Multiple “canonical” trees joined only by symlinks
+- ❌ Symlinking secrets, env files, or auth stores into the repo
+- ❌ “Sync” by symlink instead of pin + copy for shared `factory-*.mdc` into consumer `.cursor/rules/` (copy/pin is intentional; consumer overlay stays local)
+
+## Factory host note
+
+On igor, host setup and helpers SoT is **`kiloz/computer`** (`c-igor/scripts/setup/`, `c-igor/scripts/host/`, `c-igor/burnin/`). Shared `factory-*.mdc` SoT is **`kiloz/www-softwareFactory`**. Run host scripts via those paths (or PATH including `scripts/host`), not via home-directory symlink mirrors.
+
+Source: Software Factory invariant; owned by `kiloz/www-softwareFactory`.

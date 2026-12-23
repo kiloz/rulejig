@@ -1,0 +1,25 @@
+---
+description: ALL CI-equivalent tests must pass locally before creating or updating a PR; always open a PR for review
+alwaysApply: true
+---
+
+# Story Completion: All Tests Before PR + Always Open PR
+
+When finishing a sprint story (or equivalent scoped delivery):
+
+1. **Run the full CI-equivalent gate BEFORE generating, pushing for, or updating a PR.**
+   - Use the **repo overlay** (`just ci-local` or the documented CI matrix: lint, typecheck, unit, production build, E2E, Lighthouse when applicable).
+   - Do **not** open a new PR or push a branch that opens/updates a PR until that gate is green.
+   - Fast local hosts (e.g. igor-dev) must catch failures before CI/CD — GitHub Actions is not the first filter.
+   - If a gate truly cannot run, say so explicitly in the PR and list what was skipped. Never skip the production build when the change touches app code (build-time ESLint/typecheck is part of the bar).
+
+2. **Always open a PR for human review** after a successful push (do not leave only a compare URL unless `gh`/API is blocked after retries).
+   - Base branch: the repo’s releasable default (`production`, `main`, …).
+   - Body: File-by-File Change Guide + Agent Critical Code Review + verification checklist (see `www-softwareFactory/templates/pull_request_template.md`).
+   - **File-by-File columns are File, Change, and Review for.** `Change` describes what that file does differently. `Review for` names the behavior, contract, or risk the reviewer should check. Do not put +/- line counts in the guide; they do not tell the reviewer what to look at.
+   - **Test plan must be reviewer-ready:** host/IP/port, start recipe, auth, copy-paste commands, and pass criteria (`rj/pr-test-plan-context.mdc`). No vague “smoke X” / “human review shapes” without examples. Record that the local CI mirror already passed.
+   - Return the PR URL when done.
+
+3. **Commit only when the user asked to commit** (or the story instruction implies ship/commit); still run the full gate sequence before push + PR.
+
+Source: owned by `kiloz/www-softwareFactory`; tightened after www-mydatawiz2 PR #48 (unknown eslint-disable rule failed `next build` in CI only).

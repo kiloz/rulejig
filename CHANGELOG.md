@@ -1,0 +1,116 @@
+# www-softwareFactory changelog
+
+## 0.4.3 — 2026-12-22
+
+- Public mirror ships `.github/actions/check`, `.github/actions/sync`, and the reusable `.github/workflows/factory-sync.yml`. `/start` refs resolve at the published tag.
+- Offline check compares synced files to `.factory/rules-SHA256` with no network. An edited file fails and is named `DRIFT`.
+- Sync `workflow_dispatch` opens or updates one `factory/rules-vX.Y.Z` PR. `auto-merge: true` without `sync-token` fails before a branch is created.
+- Publish to GitHub clones the public mirror without a credential and pushes with Basic `x-access-token`. A Bearer header made the first live publish prompt for a username.
+- Consumer action: after `v0.4.3` is tagged and published, point `/start` workflows at `@v0.4.3` and run the sync workflow once.
+
+## 0.4.1 — 2026-12-22
+
+- `kiloz/no-interactive-submit-forms` — GitHub issue, PR, and Project writes use `gh`. Do not wait on MCP Submit forms. Harvested from the `www-travel` and `www-travel-data` overlays after a RuleJig session stalled on GitHub plugin `issue_write` create. Private to the `kiloz` namespace; the public mirror does not pack it.
+- `kiloz/no-authorship-claims` — no Cursor or agent authorship trailers, comments, or PR text. Harvested from the same two travel overlays.
+- `rj/github-parent-issue` — every Story, Task, and Bug has a GitHub parent. Harvested from travel `parent-issue-issuetype2`, without the travel `IssueType2` field.
+- `rj/story-open-while-children-open` — do not close a Story, or `Closes #<story>` on a PR, while a child Task or Bug is open.
+- `rj/github-project-name-and-url` — refer to a GitHub Project by its title and URL, not by number alone.
+- `rj/e2e-prefer-data-testid` — prefer `data-testid` / `getByTestId` in UI tests. Harvested from travel, mydatawiz2, and c_dice locators.
+- `rj/no-redact-comments` — do not strip existing comments unless the human asked.
+- `kiloz/ui-gates-on-production-build` — Playwright and Lighthouse gates run against `next build` + `next start`, not `next dev`.
+- `kiloz/no-unprompted-deviation` — follow the asked change; extra refactors, restyles, and “while we’re here” work wait for a yes.
+- `rj/rca-timeline-before-fix` — on a bug, RCA, or CI failure, write a failure timeline and look earlier than the obvious red line. Complements `rj/bug-reproduce-rootcause-regression`.
+- Home smoke stays idle until the pointer moves: WebGL context, shader compile, and resize wait for `pointermove` or `pointerdown`. Lighthouse fail output prints TBT, LCP, FCP, Speed Index, and CLS.
+- Consumer action: re-sync after `v0.4.1` is tagged, then commit the new namespaced copies under `.cursor/rules/rj/` and `.cursor/rules/kiloz/`.
+
+## 0.4.0 — 2026-12-22
+
+- Rule names are namespaced. Public rules use `rj/<name>` and live in `rules/rj/<category>/`. Private rules use the GitHub org or username that owns them; the current host and MCP rules are `kiloz/igor-llama-swap`, `kiloz/local-model-token-savers`, and `kiloz/mcp-tools`.
+- Sync copies those files to `.cursor/rules/rj/` and `.cursor/rules/kiloz/` and removes the old `factory-*.mdc` copies. A 0.3.x pin still syncs and checks `factory-*.mdc` from its tag.
+- `rules/packs.yml` records namespace visibility and pack membership. The public mirror packs only `rules/rj/`.
+- Consumer action: re-sync after `v0.4.0` is tagged, then commit the namespaced copies and the removed `factory-*.mdc` files.
+- The public catalog is a sortable, filterable table of `rj/` rules. Filters persist in the browser. Signed-in `/svc/rules` adds a release dropdown and per-rule changelog history. Private `kiloz/` rules are limited to the owning org session.
+
+## 0.3.10 — 2026-12-22
+
+- Path update only. The host repo `computer_igor` is becoming `computer`, with igor setup in `c-igor/` and the MacBook in `c-zbook/`. Shared rules, the factory MCP hint, and living docs now say `~/_src/computer` and `c-igor/daemon/llama-swap`, `c-igor/scripts/lifecycle`. Root `just swap-*` still works. No rule behavior change.
+
+
+## 0.3.9 — 2026-12-21
+
+- `factory-story-complete-pr-and-tests` — the full CI-equivalent gate (`just ci-local` or the documented matrix, including the production build) must pass before a PR is opened or updated, not just before a push. GitHub Actions is not the first filter. Harvested from `www-mydatawiz2`, whose local edit of this rule after its PR #48 (an unknown `eslint-disable` rule failed `next build` only in CI) showed up as drift. Re-syncing that repo to 0.3.9 clears its drift.
+- `factory-sprint-close-requires-retro` — a sprint stays open until a full `templates/RETRO-sprint.md` retrospective is filed in the product repo. Merged stories do not close the sprint, and the next sprint does not start without that document.
+
+## 0.3.8 — 2026-12-21
+
+- Releases are tagged. `tools/factory-release-tag` (`just release-tag`, `just release-tag-push`) tags each `VERSION` on the first `main` commit that carries it and backfills v0.3.0 and v0.3.3–v0.3.7. `factory-rules-sync --pin` and `factory-rules-check` read an older pin from its tag, so a consumer that is behind passes and only edited or untagged copies fail. `factory-rules-sync` now removes its temp clone (the path was set in a subshell).
+- Cross-repo view for single-repo windows: `tools/factory-satellites-status` (`just satellites`) checks every repo under `~/_src`. `just registry` regenerates the Pins table in `harvest/REGISTRY.md`. `factory-satellites.code-workspace` opens the factory repos together for multi-repo sprints. New root `justfile`; `just test` runs the tool tests.
+- `factory-large-downloads-use-downloader` — files over 10 MB go through a resumable downloader: `hf download` for Hugging Face, `aria2c` for other hosts, and `curl -C - --retry-all-errors` only as the fallback. Write to a partial file, verify size or sha256 before rename, and run detached with a log. Harvested from the igor 64 GB weight fetch, where curl without `--retry-all-errors` stopped on HTTP/2 stream resets.
+
+## 0.3.7 — 2026-12-18
+
+- `factory-igor-llama-swap` — Igor local models share `127.0.0.1:18080`. Agents start with `just swap-*` and name a purpose id (`code-json`, `story-draft`, `image-storyboard`, `image-consistent`). Retired `just gemma-*` / `just coder-*` / `just flux-*` while the router is the host contract.
+- `factory-local-model-token-savers` and `factory-mcp-tools` — narrow chores call `code-json` (aliases `coder`, `qwen2.5-coder-14b`) via `just swap-ask code-json` or `delegate_to_local_coder`. MCP `LLAMA_MODEL` default is `code-json`. Input cap stays 15520 until a 64 GB rebench.
+- Harvest: 64 GB kit + llama-swap replaced single-model daemons; visual-factory consumers must pass full catalog context into image prompts (see scifi-factory `factory-00001`).
+
+## 0.3.6 — 2026-12-16
+
+
+- `factory-dev-rc-daemons` — a healthy rc daemon writes `/run/igor-leases/<project>--<name>.env` and stop deletes it. `dev` expires in 20 minutes. `queue` heartbeats only while a job is in progress (content-refresh poller is the example; `www-travel` and `www-travel-data` adopt it themselves).
+- `tools/rc-lease/rc-lease` — acquire, heartbeat, release, status. Same fields the igor idle gate reads.
+
+## 0.3.5 — 2026-12-16
+
+- `tools/factory-mcp` — stdio MCP server: `get_sprint_board`, `search_docs`, `delegate_to_local_coder`.
+- `factory-mcp-tools` — call those tools before pasting a board, a doc, or a narrow chore into the frontier context.
+- `docs/edd/EDD-FrontierTokenOffload.md` — where frontier tokens go on this host, what the 14B CPU model can take, and which MCP tools are not built yet.
+- `tools/factory-mcp/bench_offload.py` — payload, local-model, and stdio end-to-end comparison. Decision (FACT T6): MCP for unread files under 12,000 characters, the board, and docs search; direct `just coder-ask` for a short prompt already in hand. Delegate warns when it truncates a file.
+- Input token cap: `LLAMA_MAX_INPUT_TOKENS` 15520 (context 16384 minus 800 completion tokens minus a 64-token margin), counted with llama-server `/tokenize`.
+
+## 0.3.4 — 2026-12-16
+
+- `factory-dev-rc-daemons` — require `reset` (wipe dev DB volume, keep unrelated local data) and `just` with no arguments listing recipes. Names from `www-mydatawiz2` `local-*` and `ue-data-feeds` `serve-*` / `dev-*`.
+- `factory-local-model-token-savers` — narrow chores go to igor `qwen2.5-coder-14b` (`just coder-ask`). A frontier bypass must file `harvest/local-model/RCA-*` with verdict `capable` or `fine-tune` before continuing.
+- `factory-story-complete-pr-and-tests` and the PR template — File-by-File columns are File, Change, and Review for. Do not use a +/- line-count column.
+
+## 0.3.3 — 2026-12-16
+
+- `factory-dev-rc-daemons` — long-running local dev processes detach (pid + persistent log), return when healthy, and leave an already-healthy daemon running so the terminal stays free. `just test` / `just lint` stay foreground.
+- `factory-kill-dev-server-before-spawn` — free the port only when replacing an unhealthy listener; do not kill a healthy rc daemon to spawn a duplicate.
+
+## 0.3.2 — 2026-12-16
+
+- `factory-pr-test-plan-context` — PR Test plan must include host/IP/port, start recipe, auth, copy-paste commands, and pass criteria (no vague checklist-only verification).
+- `factory-story-complete-pr-and-tests` — require reviewer-ready Test plan (link to above).
+- Shared PR template: expand Test plan section with concrete command expectations.
+
+## 0.3.1 — 2026-12-15
+
+- `factory-prompt-user-browser-device-auth` — when device/browser auth is required, notify the user in chat with URL, code, context, and why; never silent-wait on a terminal session.
+
+## 0.3.0 — 2026-12-15
+
+Meta-factory consolidation: this repo becomes the SoT for shared factory process, rules, agile/retro standards, harvest ledger, and distribution tools.
+
+- Migrate `factory-*.mdc` from `kiloz/computer_igor/factory-rules` v0.2.0 (continue pin here as 0.3.0).
+- Add `agile/CHARTER.md` (~1-day sprints, DoD, roles).
+- Add `templates/RETRO-sprint.md` and `templates/SPRINT-plan.md` (burndown, unplanned why, ≥3/≥3, short-mid-long).
+- Add `tools/factory-rules-sync`, `factory-rules-check`, `factory-maturity-scan`, `factory-retro-burndown`.
+- Seed `harvest/REGISTRY.md` + `harvest/LEDGER.md`.
+- Document pin/sync in `docs/edd/EDD-Distribution.md` and runbooks.
+
+## Prior history (computer_igor/factory-rules)
+
+### 0.2.0 — 2026-12-15
+
+- `factory-source-of-truth-no-symlink-pointers` — store work at one SoT; no symlink file mirrors (with platform exceptions).
+
+### 0.1.0 — 2026-12-15
+
+Initial extraction from `kiloz/www-mydatawiz2` into `kiloz/computer_igor` as host SoT for cross-repo factory process.
+
+- `factory-bug-reproduce-rootcause-regression`
+- `factory-docs-runbooks-freshness`
+- `factory-kill-dev-server-before-spawn`
+- `factory-story-complete-pr-and-tests`
+- `AGENTS.fragment.md` + generalized PR template

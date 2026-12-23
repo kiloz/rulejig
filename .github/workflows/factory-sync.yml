@@ -1,0 +1,63 @@
+name: factory-sync
+
+on:
+  workflow_call:
+    inputs:
+      constraint:
+        type: string
+        default: latest
+      version:
+        type: string
+        default: ""
+      base:
+        type: string
+        default: main
+      auto-merge:
+        type: boolean
+        default: false
+      source:
+        type: string
+        default: https://github.com/kiloz/rulejig.git
+    secrets:
+      sync-token:
+        required: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Refuse auto-merge without sync-token
+        env:
+          AUTO_MERGE: ${{ inputs.auto-merge }}
+          SYNC_TOKEN: ${{ secrets.sync-token }}
+        run: |
+          if [[ "${AUTO_MERGE}" == "true" && -z "${SYNC_TOKEN}" ]]; then
+            echo "error: auto-merge: true requires sync-token. A PR opened with GITHUB_TOKEN does not run consumer CI." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base }}
+          token: ${{ secrets.sync-token || github.token }}
+          fetch-depth: 0
+      - name: Check out RuleJig actions at the called workflow SHA
+        uses: actions/checkout@v4
+        with:
+          repository: kiloz/rulejig
+          ref: ${{ job.workflow_sha }}
+          path: .rulejig-action
+      - name: Sync tagged rules
+        env:
+          RULEJIG_CONSTRAINT: ${{ inputs.constraint }}
+          RULEJIG_VERSION: ${{ inputs.version }}
+          RULEJIG_BASE: ${{ inputs.base }}
+          RULEJIG_AUTO_MERGE: ${{ inputs.auto-merge }}
+          RULEJIG_SOURCE: ${{ inputs.source }}
+          RULEJIG_SYNC_TOKEN: ${{ secrets.sync-token }}
+          RULEJIG_ACTION_PATH: ${{ github.workspace }}/.rulejig-action/.github/actions/sync
+          GITHUB_TOKEN: ${{ secrets.sync-token || github.token }}
+        run: bash .rulejig-action/.github/actions/sync/sync.sh

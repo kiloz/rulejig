@@ -1,0 +1,19 @@
+---
+description: Never strip or redact existing code comments
+alwaysApply: true
+---
+
+# Do not redact comments
+
+Never delete, empty, or “clean up” existing comments when editing code.
+
+```text
+❌ Strip why-comments, FDD/EDD citations, WARN/HACK notes, or test step comments
+❌ Rewrite a block and silently drop the prior comments
+✅ Keep comments; update them only when the surrounding logic truly changes
+✅ Restore any comment removed without an explicit human ask
+```
+
+If comments were stripped without a human ask, restore them before opening or updating a PR.
+
+Source: harvested from the `www-travel-data` overlay `no-redact-comments` (travel PR critic R2). Owned by `kiloz/rulejig-private`.

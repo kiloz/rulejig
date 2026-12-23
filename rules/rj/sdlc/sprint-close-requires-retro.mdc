@@ -1,0 +1,32 @@
+---
+description: Do not close a sprint until a full retrospective is filed
+alwaysApply: true
+---
+
+# Sprint close requires a full retro
+
+A sprint stays open until a full retrospective is in the product repo. Merged stories do not close the sprint.
+
+## Full retro
+
+Use `templates/RETRO-sprint.md`. Every section below is filled:
+
+1. Sprint window, committed vs delivered, and Expansion vs Consolidation.
+2. Burndown of points remaining versus wall time, including the unplanned-scope table and why each addition entered.
+3. At least three things that went well, from the user and the agent.
+4. At least three improvements, each with root cause, action, owner, and Short, Mid, or Long.
+5. Short, mid, and long backlog updates.
+6. Next sprint plan: committed stories, Expansion vs Consolidation, and whether the rules pin bumps.
+7. Portable harvest candidates, each marked promote or not.
+
+Write it at the product repo's retro path (`docs/agile/RETRO-*.md`, or that repo's recorded overlay such as `docs/RETRO-*.md`).
+
+## Do not
+
+- Say the sprint is done, or start the next sprint's build, while any section above is missing.
+- Close a sprint tracking issue before the retro is filed.
+- Treat a chat summary as the retro.
+
+Story PRs may merge during the sprint. The next product story waits until this retro is filed.
+
+Source: `ue-data-feeds` Sprint 4 stories closed with no `RETRO-004`. Owned by `kiloz/www-softwareFactory`.

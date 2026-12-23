@@ -1,0 +1,24 @@
+---
+description: Prefer data-testid for Playwright and component test selectors
+alwaysApply: true
+---
+
+# Prefer `data-testid`
+
+Locate interactive or visible UI in tests with `page.getByTestId(...)` / `getByTestId` (or a shared helper that wraps it). Do not use CSS `#id`, deep DOM hierarchy, or brittle `div > …` chains when a test id exists or can be added.
+
+- Components under test should expose stable `data-testid` values.
+- Prefer `getByTestId` with a filter for lists over `[id^=…]`.
+- When fixing a failing selector, swap the locator only. Do not rewrite the test’s assertions or drop coverage.
+- `getByRole` / `getByLabel` remain allowed when a test id is absent and the human has not required ids. Prefer adding a `data-testid` for a stable contract.
+
+```ts
+// ❌ BAD
+await page.locator("#search-input").fill("Paris");
+await page.locator("header div input").click();
+
+// ✅ GOOD
+await page.getByTestId("search-input").fill("Paris");
+```
+
+Source: harvested from `www-travel` `e2e-data-testid`, `www-mydatawiz2` `ui-tdd-demoable-stories`, and `c_dice` `testing-locators` (prefer ids; do not copy the c_dice ban on `getByRole`). Owned by `kiloz/rulejig-private`.

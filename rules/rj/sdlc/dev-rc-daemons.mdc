@@ -1,0 +1,37 @@
+---
+description: Long-running local dev processes are rc daemons (detach, pid, persistent log, health) so the terminal stays free for the human and the agent
+alwaysApply: true
+---
+
+# Dev Servers Are RC Daemons
+
+Long-running local processes (API, UI, worker, Dagster, `next dev`) start through a root task-runner recipe backed by an rc helper (`scripts/dev-rc.sh` or equivalent). Reference: `www-mydatawiz2` `just local-start` / `scripts/dev-rc.sh`.
+
+## Contract
+
+1. **`start` returns.** Detach a new session. Do not hold the agent or user terminal. If the health URL is already up, leave that process running and exit 0.
+2. **Pid + log.** Write `.local/logs/<name>.pid` and append `.local/logs/<name>.log` (banner per start). Gitignore that directory. On failed health, print the log tail and exit non-zero.
+3. **`status`.** Print `pid`, alive, health, and log path. Exit non-zero when unhealthy. Return immediately.
+4. **`stop`.** Signal the recorded process group, then remove the pid file. Free the port only when starting a replacement or on explicit stop — do not kill a healthy daemon just to spawn another.
+5. **Logs for debug.** Inspect with a bounded tail (`just dev-logs <name>` → `tail -n`). Do not `tail -f` (that holds the terminal).
+6. **Dev vs test.** `just dev-up` / `dev-status` / `dev-down` / `dev-restart` (names may be repo-local) manage the dev stack. `just test` and `just lint` stay in the foreground and must not stop a healthy dev daemon unless the test declares it needs that port.
+7. **`reset` wipes dev data, not unrelated files.** Stop, delete the dev database volume, start again, and re-apply schema or seed. Say in the recipe comment what is destroyed and what is kept. Examples: `www-mydatawiz2` `just local-reset` (Postgres volume dropped, demo tenants re-seeded) and `ue-data-feeds` `just serve-reset` (PostGIS volume recreated, `.local_data/` parquet kept). `restart` keeps the volume.
+8. **`just` with no arguments lists recipes** (`default` → `just --list`). Humans and agents use that list instead of guessing recipe names.
+9. **Lease the running daemon.** On a healthy start, and when the health URL is already up, write a lease. On stop, delete it. Tool: `tools/rc-lease/rc-lease` in this repo. File: `/run/igor-leases/<project>--<name>.env` (`IGOR_LEASE_DIR` overrides the directory). Required fields: `JOB_NAME`, `PID`, `STARTED_AT`, `EXPIRES_AT`. Also write `ROLE`, `PROJECT`, and `NAME`. Optional: `CONTAINER`. Pass the daemon pid (`--pid`). If the directory is not writable, warn and continue so a laptop checkout can still start.
+10. **Role decides how long the lease keeps the host awake.** `dev` is the default (Next, API, test Postgres, Dagster for interactive work). TTL is 20 minutes from acquire, with no heartbeat. After expiry the host may suspend and may stop the process; the start recipe brings it back. `queue` is the exception for a worker that must drain a queue while a job is in progress (the `www-travel-data` content-refresh poller and its sync poller — adopt in those repos, not here). Heartbeat at least every 5 minutes while a job is claimed or the queue is non-empty. Default queue TTL is 15 minutes, which is longer than that gap. When the queue is empty, `rc-lease release`. An empty queue does not keep igor awake. Pass `--container <docker-name>` when that worker needs a database the host would otherwise stop. A dead pid blocks sleep for about 2 minutes, then the host drops the file. Enforcement is `computer` `c-igor/scripts/lifecycle/smart-idle-sleep.sh`. Runbook: `docs/runbook/RunBook_RcDaemonLease.md`.
+
+## Recipe names in use
+
+| Action | www-mydatawiz2 | ue-data-feeds |
+| --- | --- | --- |
+| start | `just local-start` | `just serve` / `just dev-up` |
+| stop | `just local-down` | `just serve-stop` / `just dev-down` |
+| status | `just local-status` | `just serve-status` / `just dev-status` |
+| restart | `just local-restart` | `just serve-restart` / `just dev-restart` |
+| reset | `just local-reset` | `just serve-reset` |
+
+## Agent default
+
+Use the rc recipe (`just serve`, `just local-start`, `just dev-up`). Do not background an ad-hoc `uvicorn` / `next dev` in the shell. A foreground escape, if any, is opt-in and not the default.
+
+Source: `www-mydatawiz2` `just local-*` + `scripts/dev-rc.sh`; `ue-data-feeds` `just serve-*` / `dev-*`. Owned by `kiloz/www-softwareFactory`.

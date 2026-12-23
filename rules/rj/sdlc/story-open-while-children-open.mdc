@@ -1,0 +1,26 @@
+---
+description: A Story stays open while any child Task or Bug is open
+alwaysApply: true
+---
+
+# A Story stays open while a child is open
+
+Do not close a Story, set its Status to Done, or put `Closes #<Story-ID>` on a pull request while any child Task or Bug is open.
+
+Before closing a Story or setting Status to Done:
+
+1. List its sub-issues.
+2. If any Task or Bug is open, leave the Story open.
+3. A Story is Done only when every child Task and Bug is closed, or it has no children and its own sign-off tasks are checked.
+
+```text
+❌ Close Story #70 while Tasks #80–#116 are still its children
+❌ PR body `Closes #47` while Task #55 is still open
+✅ Move unfinished Tasks to their feature Stories; close a Story only after those Tasks are closed or no longer its children
+```
+
+If a merge closes a Story that still has an open Task or Bug, reopen the Story and set Status back to In Progress or Todo.
+
+A sprint still stays open until its retro is filed (`rj/sprint-close-requires-retro`).
+
+Source: harvested from `www-travel` and `www-travel-data` overlays `story-open-while-tasks-open`. Owned by `kiloz/rulejig-private`.

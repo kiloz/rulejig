@@ -1,0 +1,38 @@
+---
+description: Files larger than 10 MB download through a resumable downloader (hf for Hugging Face, aria2c or retrying curl otherwise), detached with a log and a size check
+alwaysApply: true
+---
+
+# Large Downloads Use a Downloader
+
+Any file larger than **10 MB** (model weights, datasets, release tarballs, installers) goes through a downloader that resumes and retries. A plain `curl -o` / `wget` is fine only under 10 MB.
+
+## Which downloader
+
+| Host | Use | Install |
+| --- | --- | --- |
+| Hugging Face (`huggingface.co/<repo>/resolve/…`) | `hf download <repo> <path> --local-dir <dir>` (Xet chunks, resumes) | `uv tool install 'huggingface_hub[hf_xet]'` |
+| Any other HTTP(S) | `aria2c -c --max-tries=0 --retry-wait=5 -d <dir> -o <file>.partial <url>` | `sudo apt install aria2` |
+| Fallback when neither is installed | `curl -fL -C - --retry 20 --retry-delay 5 --retry-all-errors -o <dest>.partial <url>` | — |
+
+`--retry-all-errors` is required on the curl fallback: without it, curl gives up on HTTP/2 stream resets (`curl: (92) … CANCEL`) instead of resuming.
+
+## Contract
+
+1. **Resume, never restart.** Write to a partial file (or the tool's own cache) and rename to the final name only after it is complete.
+2. **Verify before rename.** Check the expected byte size (catalog `bytes` / `Content-Length`) or a published sha256. A size mismatch is a failed download, not a finished one.
+3. **Detach with a log.** Multi-minute downloads run in the background with a persistent log (`nohup … >>log 2>&1 &`), so the terminal stays free (`rj/dev-rc-daemons`). Check progress with a bounded tail.
+4. **One stream at a time per link.** Add `aria2c -x N -s N` or parallel files only after measuring that the link gets faster.
+5. **Put it in the repo fetch path.** A `just …-fetch` / `rc.sh fetch` recipe calls the downloader. Do not leave a one-off curl loop as the supported way in.
+
+## Anti-patterns
+
+- ❌ `curl -fL -o model.gguf <url>` for a 20 GB file (no resume; a reset restarts at byte 0)
+- ❌ `curl --retry 5 -C -` without `--retry-all-errors` (stops on the first stream reset)
+- ❌ Treating a `.partial` file as present without checking its size
+
+## Reference
+
+`computer` `c-igor/daemon/llama-swap/rc.sh` (`download_large`): Hugging Face URLs over 10 MB go through `hf download`. Other hosts (llama.cpp / llama-swap release tarballs) use `aria2c` when installed and fall back to the retrying curl.
+
+Source: igor 64 GB weight fetch (curl stream resets at 87% of a 45 GiB file); owned by `kiloz/www-softwareFactory`.

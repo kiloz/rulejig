@@ -1,0 +1,26 @@
+---
+description: Name a GitHub Project and give its URL; do not cite the number alone
+alwaysApply: true
+---
+
+# GitHub Project name and URL
+
+When referring to a GitHub Project, use the **Project name** and provide the **URL**. A project number alone is not enough.
+
+```text
+❌ Project #4
+❌ the Software Factory Project
+❌ board 3
+✅ RuleJig (rulejig-private) https://github.com/users/kiloz/projects/4
+✅ MyDataWiz v2 (www-mydatawiz2) https://github.com/users/kiloz/projects/3
+```
+
+In chat, issues, PRs, rules, and docs:
+
+1. Write the Project title as GitHub shows it.
+2. Link that title to the Project URL (`https://github.com/users/<owner>/projects/<n>` or `https://github.com/orgs/<org>/projects/<n>`).
+3. The number may appear in `gh project` commands. The surrounding sentence still names the Project and gives the URL.
+
+Look up the current title with `gh project list --owner <owner>` when it is not already known. Do not invent a nickname in place of the title.
+
+Source: owner instruction during the RuleJig harvest of travel GitHub hierarchy overlays. Owned by `kiloz/rulejig-private`.

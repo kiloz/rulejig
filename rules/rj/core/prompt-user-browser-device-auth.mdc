@@ -1,0 +1,40 @@
+---
+description: When auth needs a browser + device/user code, notify the user immediately with URL, code, context, and why — never silent-wait on a terminal
+alwaysApply: true
+---
+
+# Prompt User for Browser / Device-Code Authentication
+
+When a CLI or API starts an auth flow that requires a **human in a browser** (device code, user code, one-time password page, or “open this URL and paste a code”) — for example `gh auth login`, GitHub device flow, cloud CLIs, Infisical device login, or similar:
+
+## Required agent behavior
+
+1. **Stop and notify in the chat** as soon as the verification URL and code appear (or as soon as you know the user must act). Do **not** keep working as if auth will finish by itself.
+2. **Surface the handoff explicitly** — copy the **URL** and the **user/device code** into the chat message. Do not rely on the user finding them only in a buried terminal panel or tool log.
+3. **Explain context and why user action is required**, in plain language:
+   - What is being authenticated (e.g. GitHub CLI on igor for `gh` / API).
+   - Why the agent cannot complete it alone (browser + account ownership / 2FA).
+   - What the user should do next (open URL → sign in if needed → enter code → approve).
+   - What happens after they finish (agent will continue / re-check auth status).
+4. **Ask the user to confirm** when they have completed the browser step (or report failure), then verify with a status command before proceeding.
+
+## Anti-patterns
+
+- ❌ Starting device login and silently polling / sleeping while hoping the user notices a terminal.
+- ❌ Pasting only “waiting for authentication…” without URL + code + why.
+- ❌ Assuming the user is watching the same PTY/session the agent used.
+- ❌ Continuing privileged git/`gh`/cloud steps that need the new session before auth is confirmed.
+
+## Example chat shape
+
+> **Action needed (browser auth):** GitHub CLI on igor needs you to authorize so the agent can push/open the PR.
+>
+> 1. Open: `https://github.com/login/device`
+> 2. Enter code: `ABCD-1234`
+> 3. Approve access for the requested account/org.
+>
+> Reply here when done (or if it failed). I will re-check `gh auth status` and continue.
+
+This is a Software Factory invariant — same bar for humans and agents.
+
+Source: factory host auth friction (device flows); owned by `kiloz/www-softwareFactory`.

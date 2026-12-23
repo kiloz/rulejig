@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Write .factory/rules-SHA256 for namespaced synced rules. GNU sha256sum text format.
+set -euo pipefail
+
+CONSUMER="$(cd "${1:-.}" && pwd)"
+OUT="${CONSUMER}/.factory/rules-SHA256"
+mkdir -p "${CONSUMER}/.factory"
+
+hash_file() {
+  local path="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$path"
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$path"
+  else
+    openssl dgst -sha256 -r "$path"
+  fi
+}
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+: > "$tmp"
+shopt -s nullglob
+for path in "${CONSUMER}/.cursor/rules"/*/*.mdc "${CONSUMER}/.cursor/rules"/factory-*.mdc; do
+  [[ -f "$path" ]] || continue
+  rel="${path#"${CONSUMER}/"}"
+  hash_file "$path" | awk -v rel="$rel" '{ print $1 "  " rel }' >> "$tmp"
+done
+LC_ALL=C sort -k2 "$tmp" > "$OUT"
+echo "ok: wrote ${OUT}"

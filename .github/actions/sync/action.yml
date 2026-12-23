@@ -1,0 +1,41 @@
+name: RuleJig sync
+description: Apply a tagged public snapshot and open or update one sync PR.
+inputs:
+  constraint:
+    description: SemVer range or latest
+    required: false
+    default: latest
+  version:
+    description: Exact X.Y.Z; overrides constraint
+    required: false
+    default: ""
+  base:
+    description: Consumer branch the PR targets
+    required: false
+    default: main
+  auto-merge:
+    description: Enable auto-merge when sync-token is set
+    required: false
+    default: "false"
+  source:
+    description: Public mirror git URL
+    required: false
+    default: https://github.com/kiloz/rulejig.git
+  sync-token:
+    description: Optional write token. Empty uses GITHUB_TOKEN.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Sync tagged rules
+      shell: bash
+      env:
+        RULEJIG_CONSTRAINT: ${{ inputs.constraint }}
+        RULEJIG_VERSION: ${{ inputs.version }}
+        RULEJIG_BASE: ${{ inputs.base }}
+        RULEJIG_AUTO_MERGE: ${{ inputs.auto-merge }}
+        RULEJIG_SOURCE: ${{ inputs.source }}
+        RULEJIG_SYNC_TOKEN: ${{ inputs.sync-token }}
+        RULEJIG_ACTION_PATH: ${{ github.action_path }}
+      run: bash "${GITHUB_ACTION_PATH}/sync.sh"

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Fail before any branch when auto-merge is on and sync-token is empty.
+set -euo pipefail
+AUTO_MERGE="${1:-false}"
+TOKEN="${2:-}"
+if [[ "$AUTO_MERGE" == "true" && -z "$TOKEN" ]]; then
+  echo "error: auto-merge: true requires sync-token. A PR opened with GITHUB_TOKEN does not run consumer CI." >&2
+  exit 1
+fi
+echo "ok: auto-merge guard"

@@ -1,0 +1,21 @@
+name: RuleJig check
+description: Fail a consumer PR when a synced rule is edited, missing, or extra.
+inputs:
+  mode:
+    description: offline (SHA-256, no network) or full (pinned tag on the source remote)
+    required: false
+    default: offline
+  source:
+    description: Public mirror git URL
+    required: false
+    default: https://github.com/kiloz/rulejig.git
+runs:
+  using: composite
+  steps:
+    - name: Check synced rules
+      shell: bash
+      env:
+        RULEJIG_CHECK_MODE: ${{ inputs.mode }}
+        RULEJIG_SOURCE: ${{ inputs.source }}
+        RULEJIG_ACTION_PATH: ${{ github.action_path }}
+      run: bash "${GITHUB_ACTION_PATH}/check.sh"

@@ -1,0 +1,24 @@
+---
+description: Every Story, Task, and Bug has a GitHub parent issue
+alwaysApply: true
+---
+
+# GitHub parent issue
+
+Every issue whose type is Story, Task, or Bug has a GitHub parent issue. Set that parent in the same change that sets the type label.
+
+- A Story's parent is its Epic.
+- A Task's parent is its Story. If the task has no Story, its parent is its Epic.
+- A Bug's parent is its Story. If the bug has no Story, its parent is its Epic.
+- An Epic has no parent.
+
+Before project work is left, check each Story, Task, and Bug. If the parent is missing, add the issue as a sub-issue of that parent. Do not leave a typed Story, Task, or Bug with no parent.
+
+```text
+❌ File Task #55 and leave it off Story RJ-S13
+✅ gh api --method POST repos/<owner>/<repo>/issues/<story>/sub_issues -F sub_issue_id=<task-id>
+```
+
+Refer to the board by Project name and URL (`rj/github-project-name-and-url`). Create and link issues with `gh`.
+
+Source: harvested from `www-travel` and `www-travel-data` overlays `parent-issue-issuetype2`, generalized off the travel `IssueType2` field. Owned by `kiloz/rulejig-private`.

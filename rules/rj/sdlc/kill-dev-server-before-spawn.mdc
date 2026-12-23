@@ -1,0 +1,16 @@
+---
+description: Do not stack a second dev server on a live port; rc start leaves a healthy daemon running and frees the port only when replacing a dead one
+alwaysApply: true
+---
+
+# One Dev Server Per Port
+
+Before starting a long-lived local app server (Next.js, Vite, uvicorn, Dagster, Compose services on the same ports):
+
+1. Prefer the repo **rc recipe** (`just dev-up`, `just serve`, `just local-start`, `just apps-web-dev`). It returns when healthy and **leaves an already-healthy daemon running** (`rj/dev-rc-daemons.mdc`).
+2. If health is down, that recipe frees the port, detaches, writes pid + log, and waits for health. Do not also start a foreground server on the same port.
+3. Do not kill a healthy recorded daemon merely to spawn a duplicate.
+
+`just test` / `just lint` stay in the foreground and do not stop those daemons unless the test needs the port.
+
+Source: generalized from `kiloz/www-mydatawiz2`; owned by `kiloz/www-softwareFactory`.

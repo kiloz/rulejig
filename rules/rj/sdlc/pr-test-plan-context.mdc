@@ -1,0 +1,47 @@
+---
+description: PR Test plan must include host/IP/port, auth, copy-paste commands, and what “pass” looks like — no vague checklist-only verification
+alwaysApply: true
+---
+
+# PR Test Plan: Enough Context for a Human Reviewer
+
+When opening or updating a PR, the **Test plan** must be runnable by a reviewer who was not in the agent session. Vague checkboxes alone are not enough.
+
+## Required in every PR Test plan
+
+1. **Where to run** — host + how to reach it (e.g. on igor: `127.0.0.1`; from laptop browser/curl: `http://10.10.10.2:<port>`). Do not assume the reviewer knows Ethernet vs loopback.
+2. **How to start** — exact recipe (`just serve`, Compose service, etc.) and **bind address/port**.
+3. **Auth / headers** — API keys, cookies, or “N/A” with why.
+4. **Copy-paste commands** — at least one happy-path `curl`/CLI/browser URL per behavior under review. Include query params that matter.
+5. **What “pass” looks like** — status code, key JSON fields, latency bound, or UI signal. Note when a step is **optional** vs required to merge (e.g. “optional: only if `.local_data/` has multi-partition lake”).
+6. **Automated gates already run** — list exact commands (`ruff`, `mypy`, `pytest …`) so humans do not re-guess CI.
+
+## Anti-patterns
+
+- ❌ “Human review of API shapes” with no example response keys or `curl`.
+- ❌ “Smoke `/v1/ops/feeds`” with no host, port, or auth header.
+- ❌ Mixing **DB loopbacks** (`127.0.1.N:5432`) with **HTTP demo URLs** (`10.10.10.2:<port>`) without labeling which is which.
+- ❌ Required-looking checklist items that cannot run on an empty lake / missing service — mark those optional and say why.
+
+## Example (HTTP API on igor)
+
+```markdown
+## Test plan
+- [x] `ruff check` / `mypy src` / `pytest -q`
+- [ ] Start API on igor: `cd ~/_src/<repo> && just serve` → `0.0.0.0:8000`
+- [ ] From laptop:
+  ```bash
+  curl -s -H "X-API-Key: ue-dev-key-001" \
+    "http://10.10.10.2:8000/v1/ops/feeds?time_range=all" | jq '.[0] | keys'
+  ```
+  Pass: HTTP 200; keys include `source_id`, `record_count`, … (unchanged shape).
+- [ ] Optional latency (needs multi-partition `.local_data/`):
+  ```bash
+  time curl -s -o /dev/null -w "%{http_code} %{time_total}\n" \
+    -H "X-API-Key: ue-dev-key-001" "http://10.10.10.2:8000/v1/ops/feeds?time_range=all"
+  ```
+```
+
+Also update `rj/story-complete-pr-and-tests.mdc` / shared PR template Test plan section when this rule changes expectations.
+
+Source: ue-data-feeds PR #93 review friction; owned by `kiloz/www-softwareFactory`.

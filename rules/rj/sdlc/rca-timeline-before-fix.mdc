@@ -1,0 +1,24 @@
+---
+description: On a bug, RCA, or CI failure, write a timeline and look earlier for the true root cause
+alwaysApply: true
+---
+
+# RCA timeline before the fix
+
+When investigating a bug, an RCA, or a CI/CD failure:
+
+1. **Reproduce** with evidence (`rj/bug-reproduce-rootcause-regression`).
+2. **Write a timeline** of the failure: when the check started, the first failing signal, later cascading failures, and the last green run of the same gate.
+3. **Look earlier** than the obvious red line. Ask what changed before the symptom, what the first audit or first request paid for, and which host or cold-start cost the passing runs did not show.
+4. Name **primary** and **secondary** failures. Fix the cause that produced the symptom. Also fix diagnostic gaps that hid the cause (missing metrics, missing artifacts, silent retries).
+5. Do **not** stop at “flake, rerun” or at the last log line. A rerun is evidence, not a root cause.
+6. Keep the failing gate’s floor. Do not skip, soften, or broaden the check to get green.
+
+```text
+❌ Lighthouse mobile `/` scored 73% → rerun until green
+❌ CI failed on the last job → patch only that job’s timeout
+✅ Timeline: last green mobile `/` 100%; this run TBT 1740 ms on the first audit; later screens 100%
+✅ Earlier: home WebGL compiled on mount even though the canvas was documented as idle; the gate scored the cold first audit and printed no TBT
+```
+
+Source: owner instruction during RuleJig PR CI investigation. Owned by `kiloz/rulejig-private`.

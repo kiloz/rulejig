@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Sync namespaced rules from the authoring repo into a consumer repo.
+# Legacy pins still copy factory-*.mdc.
+# Usage:
+#   factory-rules-sync [--pin X.Y.Z] [--source PATH|URL] [consumer-root]
+# Default source: repo containing this tool. Default consumer: cwd.
+# --pin older than the source VERSION is read from tag v<pin> in that repo.
+set -euo pipefail
+
+PIN=""
+SOURCE=""
+CONSUMER=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --pin)
+      PIN="${2:?--pin requires a version}"
+      shift 2
+      ;;
+    --source)
+      SOURCE="${2:?--source requires a path or git URL}"
+      shift 2
+      ;;
+    -h|--help)
+      sed -n '2,8p' "$0"
+      exit 0
+      ;;
+    *)
+      if [[ -z "$CONSUMER" ]]; then
+        CONSUMER="$1"
+        shift
+      else
+        echo "Unexpected arg: $1" >&2
+        exit 2
+      fi
+      ;;
+  esac
+done
+
+CONSUMER="$(cd "${CONSUMER:-.}" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEFAULT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+INDEX="${SCRIPT_DIR}/rule_index.py"
+
+TMP_CLONE=""
+cleanup() {
+  if [[ -n "${TMP_CLONE}" && -d "${TMP_CLONE}" ]]; then
+    rm -rf "${TMP_CLONE}"
+  fi
+}
+trap cleanup EXIT
+
+# Sets SRC_ROOT. Runs in the parent shell so cleanup sees TMP_CLONE.
+resolve_source() {
+  local src="${SOURCE:-$DEFAULT_ROOT}"
+  if [[ -d "${src}/rules" && -f "${src}/VERSION" ]]; then
+    SRC_ROOT="$(cd "${src}" && pwd)"
+    local want="${PIN#v}" have
+    have="$(tr -d '[:space:]' < "${SRC_ROOT}/VERSION")"
+    if [[ -n "$want" && "$have" != "$want" ]] \
+      && git -C "$SRC_ROOT" rev-parse -q --verify "refs/tags/v${want}^{commit}" >/dev/null 2>&1; then
+      TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/factory-rules-sync.XXXXXX")"
+      git -C "$SRC_ROOT" archive "v${want}" rules VERSION | tar -x -C "$TMP_CLONE"
+      SRC_ROOT="$TMP_CLONE"
+    fi
+    return
+  fi
+  if [[ "${src}" == git@* || "${src}" == http://* || "${src}" == https://* || "${src}" == ssh://* ]]; then
+    TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/factory-rules-sync.XXXXXX")"
+    local extra=()
+    if [[ -n "$PIN" ]]; then
+      extra=(--branch "v${PIN#v}")
+    fi
+    git clone --quiet --depth 1 "${extra[@]}" "$src" "$TMP_CLONE" 2>/dev/null \
+      || git clone --quiet --depth 1 "$src" "$TMP_CLONE"
+    SRC_ROOT="$TMP_CLONE"
+    return
+  fi
+  echo "Cannot resolve source: $src (need rules/ + VERSION)" >&2
+  exit 1
+}
+
+SRC_ROOT=""
+resolve_source
+VER="$(tr -d '[:space:]' < "${SRC_ROOT}/VERSION")"
+
+if [[ -n "$PIN" ]]; then
+  WANT="${PIN#v}"
+  if [[ "$VER" != "$WANT" ]]; then
+    echo "Pin mismatch: requested v${WANT} but source VERSION is ${VER}" >&2
+    echo "No tag v${WANT} in the source. Fetch tags, check out the matching commit, or omit --pin." >&2
+    exit 1
+  fi
+fi
+
+INDEX_ROWS="$(python3 "$INDEX" "$SRC_ROOT")"
+if [[ -z "$INDEX_ROWS" ]]; then
+  echo "No rules under ${SRC_ROOT}/rules" >&2
+  exit 1
+fi
+
+mkdir -p "${CONSUMER}/.cursor/rules" "${CONSUMER}/.factory"
+find "${CONSUMER}/.cursor/rules" -maxdepth 1 -type f -name 'factory-*.mdc' -delete 2>/dev/null || true
+# Namespaced copies are RuleJig-owned. Top-level overlay files stay.
+find "${CONSUMER}/.cursor/rules" -mindepth 2 -maxdepth 2 -type f -name '*.mdc' -delete 2>/dev/null || true
+find "${CONSUMER}/.cursor/rules" -mindepth 1 -maxdepth 1 -type d -empty -delete 2>/dev/null || true
+
+while IFS=$'\t' read -r _id sot consumer _ns _cat _vis _layout; do
+  [[ -n "$sot" ]] || continue
+  dest="${CONSUMER}/.cursor/rules/${consumer}"
+  mkdir -p "$(dirname "$dest")"
+  cp -a "${SRC_ROOT}/${sot}" "$dest"
+done <<< "$INDEX_ROWS"
+
+printf '%s\n' "${VER}" > "${CONSUMER}/.factory/rules-VERSION"
+printf '%s\n' "source=kiloz/rulejig-private" > "${CONSUMER}/.factory/rules-SOURCE"
+
+echo "Synced factory-rules v${VER} → ${CONSUMER}/.cursor/rules/"
+python3 "$INDEX" "$SRC_ROOT" | cut -f3 | sed "s#^#${CONSUMER}/.cursor/rules/#"

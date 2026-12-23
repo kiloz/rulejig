@@ -1,0 +1,51 @@
+---
+description: Every PR — keep docs/edd, runbook, agile fresh; runbooks are self-contained with ToC
+alwaysApply: true
+---
+
+# Docs Corpus Freshness (Required on Every PR)
+
+Single SoT: **`docs/`**. Before opening or updating a PR, diff living docs against the change. Do not ship code-only PRs when behavior, ops, or env contracts changed.
+
+## Taxonomy (search / skip)
+
+| Path | Write when… | Agents may skip when… |
+| :--- | :--- | :--- |
+| `docs/edd/EDD-*.md` | Routes, AuthZ, APIs, storage, topology | Pure runbook edits |
+| `docs/runbook/RunBook_*.md` | Mission when/why, recipe, or in-file Help changes | Pure product/EDD design |
+| `docs/agile/RETRO-*.md` | Sprint retro / burndown / next plan | Feature implementation |
+| `docs/PRD-*.md` / `RUBRIC-*.md` / `FACT-*.md` | Product / quality bar / durable decisions | Ops-only PRs |
+| `.env.example` (and package-local examples) | Any env key added/renamed (templates only — no secrets) | — (always with env runbook) |
+
+Repo overlays may name specific EDDs/runbooks; the **shape** above is shared.
+
+## Runbook shape (required)
+
+Every `docs/runbook/RunBook_*.md` must include:
+
+1. **Filename + H1** that state the mission (enough to decide read-or-skip).
+2. A one-line **Open this if / Skip this if** blurb under the title.
+3. A **Contents** ToC with in-file anchor links.
+4. **When & why**, **Context**, **Recipe**, and mission-local **Help** in the **same file** (humans should not context-switch to another file for that mission).
+5. **See also** only for different missions (Deploy vs LocalDev), never for recipe/help fragments.
+
+**Do not** create `docs/recipes/` or `docs/help/` trees.
+
+When changing local setup/run steps, update the matching task-runner recipe (`just` / Make / documented script) and keep the runbook pointing at that as the primary path.
+
+## PR checklist (Agent Critical Code Review)
+
+1. Open the matching docs against the PR file list — assert freshness (updated / N/A with reason).
+2. New/changed runbooks keep ToC + self-contained when/why/recipe/help. No redirect-only markdown.
+3. New env keys: mint steps in the env runbook + committed `*.env.example`.
+4. Index new docs in `docs/README.md`. Package-local docs under `docs/<kind>/…`, not `apps/*/docs/`.
+5. Tick the PR template living-docs checkbox.
+
+## Anti-patterns
+
+- ❌ Second docs tree under `apps/` or `services/` (README pointer only)
+- ❌ Separate `docs/recipes/` or `docs/help/` folders
+- ❌ Runbook that forces readers to another file for its own recipe or help
+- ❌ “Docs later” / claiming freshness without opening the file
+
+Source: extracted from `kiloz/www-mydatawiz2`; owned by `kiloz/www-softwareFactory`.

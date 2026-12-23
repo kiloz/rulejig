@@ -15,7 +15,9 @@ SYNC_TOKEN="${RULEJIG_SYNC_TOKEN:-}"
 bash "${MIRROR_ROOT}/tools/rulejig-auto-merge-guard" "$AUTO_MERGE" "$SYNC_TOKEN"
 
 PIN=""
-if [[ -f "${CONSUMER}/.factory/rules-VERSION" ]]; then
+if [[ -f "${CONSUMER}/.rulejig/rules-VERSION" ]]; then
+  PIN="$(tr -d '[:space:]' < "${CONSUMER}/.rulejig/rules-VERSION")"
+elif [[ -f "${CONSUMER}/.factory/rules-VERSION" ]]; then
   PIN="$(tr -d '[:space:]' < "${CONSUMER}/.factory/rules-VERSION")"
 fi
 
@@ -73,7 +75,7 @@ BRANCH="factory/rules-v${TARGET}"
 git -C "$CONSUMER" config user.name "rulejig-sync"
 git -C "$CONSUMER" config user.email "sync@rulejig.local"
 git -C "$CONSUMER" checkout -B "$BRANCH"
-git -C "$CONSUMER" add .cursor/rules .factory
+git -C "$CONSUMER" add -A -- .cursor/rules .rulejig .factory
 if git -C "$CONSUMER" diff --cached --quiet; then
   echo "ok: no file changes for v${TARGET}"
   exit 0

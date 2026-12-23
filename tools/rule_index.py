@@ -171,18 +171,113 @@ def lint_layout(root: Path) -> list[str]:
     return errors
 
 
-def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
-    command = sys.argv[2] if len(sys.argv) > 2 else "list"
-    if command == "layout":
-        print(detect_layout(root))
-        return 0
-    if command == "lint-layout":
-        errors = lint_layout(root)
-        for error in errors:
-            print(error, file=sys.stderr)
-        return 1 if errors else 0
-    for row in list_rules(root):
+def packs_path(root: Path) -> Path:
+    return rules_dir(root) / "packs.yml"
+
+
+def known_packs(root: Path) -> set[str]:
+    path = packs_path(root)
+    if not path.is_file():
+        return {"always"}
+    names = {"always"}
+    section = ""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if line == "packs:":
+            section = "packs"
+            continue
+        if line in {"namespaces:", "packs:"}:
+            section = line[:-1]
+            continue
+        if section != "packs":
+            continue
+        header = re.fullmatch(r"  ([A-Za-z0-9_./-]+):", line)
+        if header:
+            names.add(header.group(1))
+    return names
+
+
+def parse_config(path: Path) -> list[str]:
+    """Return pack names from the restricted .rulejig/config.yml subset."""
+    packs: list[str] = []
+    section = ""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if line.startswith("pin:"):
+            continue
+        if line == "packs:":
+            section = "packs"
+            continue
+        item = re.fullmatch(r"  - (\S+)", line)
+        if item and section == "packs":
+            packs.append(item.group(1))
+            continue
+        if re.fullmatch(r"[A-Za-z0-9_./-]+:.*", line):
+            section = ""
+            continue
+        raise ValueError(f"unparsed config.yml line: {raw}")
+    return packs
+
+
+def config_path(consumer: Path) -> Path:
+    return consumer / ".rulejig" / "config.yml"
+
+
+def has_legacy_rules(consumer: Path) -> bool:
+    rules = consumer / ".cursor" / "rules"
+    return rules.is_dir() and any(rules.glob("factory-*.mdc"))
+
+
+def write_upgrade_config(root: Path, consumer: Path, version: str) -> Path:
+    dest = config_path(consumer)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    packs = sorted(name for name in known_packs(root) if name != "always")
+    lines = [
+        "# .rulejig/config.yml",
+        f'pin: "{version}"',
+        "# Generated on upgrade from 0.3.x so current packs stay installed.",
+    ]
+    if packs:
+        lines.append("packs:")
+        lines.extend(f"  - {name}" for name in packs)
+    else:
+        lines.append("# No packs selected. Core rules only.")
+    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return dest
+
+
+def selected_packs(root: Path, consumer: Path, version: str) -> tuple[list[str], str]:
+    path = config_path(consumer)
+    if path.is_file():
+        packs = parse_config(path)
+        source = str(path)
+    elif has_legacy_rules(consumer):
+        packs = sorted(name for name in known_packs(root) if name != "always")
+        source = "generated-0.3-upgrade"
+    else:
+        packs = []
+        source = "default-core"
+    known = known_packs(root)
+    for pack in packs:
+        if pack not in known:
+            raise ValueError(f"unknown pack {pack} at pin {version}")
+    return packs, source
+
+
+def resolve_rules(root: Path, consumer: Path, version: str) -> list[dict[str, str]]:
+    rows = list_rules(root)
+    if detect_layout(root) == "legacy":
+        return rows
+    packs, _source = selected_packs(root, consumer, version)
+    wanted = {"always", *packs}
+    membership = parse_packs(packs_path(root))
+    return [row for row in rows if membership.get(row["id"]) in wanted]
+
+
+def print_rows(rows: list[dict[str, str]]) -> None:
+    for row in rows:
         print(
             "\t".join(
                 [
@@ -196,6 +291,47 @@ def main() -> int:
                 ]
             )
         )
+
+
+def main() -> int:
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
+    command = sys.argv[2] if len(sys.argv) > 2 else "list"
+    if command == "layout":
+        print(detect_layout(root))
+        return 0
+    if command == "lint-layout":
+        errors = lint_layout(root)
+        for error in errors:
+            print(error, file=sys.stderr)
+        return 1 if errors else 0
+    if command in {"resolve", "ensure-config"}:
+        if len(sys.argv) < 5:
+            print("usage: rule_index.py <source-root> resolve|ensure-config <consumer> <version>", file=sys.stderr)
+            return 2
+        consumer = Path(sys.argv[3])
+        version = sys.argv[4]
+        try:
+            if command == "ensure-config":
+                if detect_layout(root) == "legacy":
+                    print("Legacy pin: copying factory-*.mdc.")
+                    return 0
+                if not config_path(consumer).is_file() and has_legacy_rules(consumer):
+                    written = write_upgrade_config(root, consumer, version)
+                    print(f"generated {written}")
+                packs, source = selected_packs(root, consumer, version)
+                if source == "default-core":
+                    print("Core rules only. No .rulejig/config.yml packs selected.")
+                elif packs:
+                    print("packs: " + ", ".join(packs))
+                else:
+                    print("Core rules only.")
+                return 0
+            print_rows(resolve_rules(root, consumer, version))
+            return 0
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+    print_rows(list_rules(root))
     return 0
 
 

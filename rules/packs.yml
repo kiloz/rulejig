@@ -11,6 +11,7 @@ packs:
     - rj/bug-reproduce-rootcause-regression
     - rj/rca-timeline-before-fix
     - rj/story-complete-pr-and-tests
+    - rj/pr-coverage-floor
     - rj/pr-test-plan-context
     - rj/docs-runbooks-freshness
     - rj/sprint-close-requires-retro

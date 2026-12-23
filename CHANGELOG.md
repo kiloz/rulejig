@@ -1,5 +1,31 @@
 # www-softwareFactory changelog
 
+## 0.4.7 — 2026-12-22
+
+- Sync writes `rules-VERSION`, `rules-SOURCE`, and `rules-SHA256` under `.rulejig/` and removes leftover `.factory/rules-*` files. Overlays and unrelated files stay.
+- Check, offline check, satellites, and the consumer Actions read `.rulejig/` first and still accept `.factory/` during the migration window. That window closes at 1.0.0.
+- Consumer action: after `v0.4.7` is tagged and published, re-sync and commit `.rulejig/rules-*`. Delete leftover `.factory/rules-*` if the sync PR did not already remove them.
+
+## 0.4.6 — 2026-12-22
+
+- `factory-rules-sync` and `factory-rules-check` resolve `.rulejig/config.yml`. With no config file, sync installs Core (`always`) rules only and says so. Listed packs install with Core. An unknown pack fails with the pack name and pinned version and changes nothing.
+- A 0.3.x upgrade, detected by leftover `.cursor/rules/factory-*.mdc`, writes a generated `.rulejig/config.yml` that selects every non-Core pack in the target release so those rules stay installed.
+- The authoring checkout commits `.rulejig/config.yml` with `sdlc/standard` and `host/igor`.
+- Consumer action: after `v0.4.6` is tagged and published, commit `.rulejig/config.yml` naming every pack the repo still needs, then re-sync. A repo with no config file drops to Core only. A 0.3.x consumer receives the generated config in the sync PR.
+
+## 0.4.5 — 2026-12-22
+
+- Add public `rj/pr-coverage-floor`: before a PR is opened or updated, product line coverage must be at least 74%. The floor is a PR gate. Post-merge CI/CD and `main` do not enforce it.
+- RuleJig measures that floor with `just coverage` (`tools/coverage-gate --all`) and `.github/workflows/pr-coverage.yml`. `just ci-local` and `.github/workflows/ci.yml` keep running tests without a coverage floor.
+- Consumer action: after `v0.4.5` is tagged and published, re-sync so `.cursor/rules/rj/pr-coverage-floor.mdc` is present. Repos with product code add a coverage recipe if they do not have one, and fail the PR below 74%.
+
+## 0.4.4 — 2026-12-22
+
+- `factory-rules-sync` and `factory-rules-check` fetch `vX.Y.Z` from the public mirror `https://github.com/kiloz/rulejig.git` when `--source` is omitted. `FACTORY_SOURCE` overrides that URL. A missing tag fails; the tools do not fall back to the default branch.
+- Sync writes `.factory/rules-SHA256` and `rules-SOURCE` with `source`, `url`, `tag`, and the source `commit`. SHA-256 uses `sha256sum`, then `shasum -a 256`, then `openssl`. A SHA file written with `shasum` verifies with `sha256sum -c`.
+- `--source <local path>` remains the maintainer fast path. `just sync` and `just check` pass this checkout as `--source`.
+- Consumer action: after `v0.4.4` is tagged and published, re-sync so `.factory/rules-SOURCE` and `rules-SHA256` match the remote-first contract. Private `kiloz/` rules still need `--source` pointing at the authoring checkout.
+
 ## 0.4.3 — 2026-12-22
 
 - Public mirror ships `.github/actions/check`, `.github/actions/sync`, and the reusable `.github/workflows/factory-sync.yml`. `/start` refs resolve at the published tag.

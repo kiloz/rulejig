@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Sync namespaced rules from the authoring repo into a consumer repo.
+# Sync namespaced rules into a consumer repo.
+# Packs come from .rulejig/config.yml. No file installs Core only.
 # Legacy pins still copy factory-*.mdc.
 # Usage:
 #   factory-rules-sync [--pin X.Y.Z] [--source PATH|URL] [consumer-root]
-# Default source: repo containing this tool. Default consumer: cwd.
-# --pin older than the source VERSION is read from tag v<pin> in that repo.
+# Default source: public mirror https://github.com/kiloz/rulejig.git
+#   (or FACTORY_SOURCE). --source <local path> is the maintainer fast path.
+# Default consumer: cwd. Remote sync requires --pin or .rulejig/rules-VERSION
+# (.factory/rules-VERSION is accepted during the migration window).
+# and refuses a missing tag.
 set -euo pipefail
 
 PIN=""
@@ -22,7 +26,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -h|--help)
-      sed -n '2,8p' "$0"
+      sed -n '2,10p' "$0"
       exit 0
       ;;
     *)
@@ -39,7 +43,8 @@ done
 
 CONSUMER="$(cd "${CONSUMER:-.}" && pwd)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEFAULT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+# shellcheck source=factory-rules-common.sh
+source "${SCRIPT_DIR}/factory-rules-common.sh"
 INDEX="${SCRIPT_DIR}/rule_index.py"
 
 TMP_CLONE=""
@@ -50,38 +55,77 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Sets SRC_ROOT. Runs in the parent shell so cleanup sees TMP_CLONE.
+if [[ -z "$SOURCE" ]]; then
+  SOURCE="${FACTORY_SOURCE:-$FACTORY_CANONICAL_URL}"
+fi
+
+# Remote fetch needs a pin. A local maintainer source without --pin still
+# syncs that checkout's VERSION, which is how `just sync` upgrades a consumer.
+if [[ -z "$PIN" ]] && factory_is_git_url "$SOURCE"; then
+  pin_file="$(factory_pin_path "$CONSUMER")"
+  if [[ -f "$pin_file" ]]; then
+    PIN="$(tr -d '[:space:]' < "$pin_file")"
+  fi
+fi
+
+SRC_ROOT=""
+SRC_URL=""
+SRC_COMMIT=""
+SRC_LABEL=""
+
 resolve_source() {
-  local src="${SOURCE:-$DEFAULT_ROOT}"
+  local src="$1"
   if [[ -d "${src}/rules" && -f "${src}/VERSION" ]]; then
     SRC_ROOT="$(cd "${src}" && pwd)"
+    SRC_URL="$SRC_ROOT"
+    SRC_LABEL="$SRC_ROOT"
     local want="${PIN#v}" have
     have="$(tr -d '[:space:]' < "${SRC_ROOT}/VERSION")"
-    if [[ -n "$want" && "$have" != "$want" ]] \
-      && git -C "$SRC_ROOT" rev-parse -q --verify "refs/tags/v${want}^{commit}" >/dev/null 2>&1; then
-      TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/factory-rules-sync.XXXXXX")"
-      git -C "$SRC_ROOT" archive "v${want}" rules VERSION | tar -x -C "$TMP_CLONE"
-      SRC_ROOT="$TMP_CLONE"
+    if [[ -n "$want" && "$have" != "$want" ]]; then
+      if git -C "$SRC_ROOT" rev-parse -q --verify "refs/tags/v${want}^{commit}" >/dev/null 2>&1; then
+        TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/factory-rules-sync.XXXXXX")"
+        git -C "$SRC_ROOT" archive "v${want}" rules VERSION | tar -x -C "$TMP_CLONE"
+        SRC_ROOT="$TMP_CLONE"
+        SRC_COMMIT="$(git -C "$(cd "${src}" && pwd)" rev-parse "v${want}^{commit}")"
+      else
+        echo "Pin mismatch: requested v${want} but source VERSION is ${have}" >&2
+        echo "No tag v${want} in the source. Fetch tags, check out the matching commit, or omit --pin." >&2
+        exit 1
+      fi
+    else
+      if git -C "$SRC_ROOT" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+        if [[ -n "$want" ]] && git -C "$SRC_ROOT" rev-parse -q --verify "refs/tags/v${want}^{commit}" >/dev/null 2>&1; then
+          SRC_COMMIT="$(git -C "$SRC_ROOT" rev-parse "v${want}^{commit}")"
+        else
+          SRC_COMMIT="$(git -C "$SRC_ROOT" rev-parse HEAD)"
+        fi
+      else
+        SRC_COMMIT="uncommitted"
+      fi
     fi
     return
   fi
-  if [[ "${src}" == git@* || "${src}" == http://* || "${src}" == https://* || "${src}" == ssh://* ]]; then
+  if factory_is_git_url "$src"; then
+    if [[ -z "$PIN" ]]; then
+      echo "Remote sync needs --pin X.Y.Z or ${CONSUMER}/.rulejig/rules-VERSION" >&2
+      exit 1
+    fi
     TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/factory-rules-sync.XXXXXX")"
-    local extra=()
-    if [[ -n "$PIN" ]]; then
-      extra=(--branch "v${PIN#v}")
+    if ! factory_clone_tag "$src" "${PIN#v}" "$TMP_CLONE"; then
+      echo "No tag v${PIN#v} at ${src}" >&2
+      exit 1
     fi
-    git clone --quiet --depth 1 "${extra[@]}" "$src" "$TMP_CLONE" 2>/dev/null \
-      || git clone --quiet --depth 1 "$src" "$TMP_CLONE"
     SRC_ROOT="$TMP_CLONE"
+    SRC_URL="$src"
+    SRC_LABEL="$(factory_source_label "$src")"
+    SRC_COMMIT="$(git -C "$SRC_ROOT" rev-parse HEAD)"
     return
   fi
-  echo "Cannot resolve source: $src (need rules/ + VERSION)" >&2
+  echo "Cannot resolve source: $src (need rules/ + VERSION, or a git URL)" >&2
   exit 1
 }
 
-SRC_ROOT=""
-resolve_source
+resolve_source "$SOURCE"
 VER="$(tr -d '[:space:]' < "${SRC_ROOT}/VERSION")"
 
 if [[ -n "$PIN" ]]; then
@@ -93,13 +137,16 @@ if [[ -n "$PIN" ]]; then
   fi
 fi
 
-INDEX_ROWS="$(python3 "$INDEX" "$SRC_ROOT")"
+if ! python3 "$INDEX" "$SRC_ROOT" ensure-config "$CONSUMER" "$VER"; then
+  exit 1
+fi
+INDEX_ROWS="$(python3 "$INDEX" "$SRC_ROOT" resolve "$CONSUMER" "$VER")"
 if [[ -z "$INDEX_ROWS" ]]; then
-  echo "No rules under ${SRC_ROOT}/rules" >&2
+  echo "No rules under ${SRC_ROOT}/rules for this config" >&2
   exit 1
 fi
 
-mkdir -p "${CONSUMER}/.cursor/rules" "${CONSUMER}/.factory"
+mkdir -p "${CONSUMER}/.cursor/rules" "${CONSUMER}/.rulejig"
 find "${CONSUMER}/.cursor/rules" -maxdepth 1 -type f -name 'factory-*.mdc' -delete 2>/dev/null || true
 # Namespaced copies are RuleJig-owned. Top-level overlay files stay.
 find "${CONSUMER}/.cursor/rules" -mindepth 2 -maxdepth 2 -type f -name '*.mdc' -delete 2>/dev/null || true
@@ -112,8 +159,10 @@ while IFS=$'\t' read -r _id sot consumer _ns _cat _vis _layout; do
   cp -a "${SRC_ROOT}/${sot}" "$dest"
 done <<< "$INDEX_ROWS"
 
-printf '%s\n' "${VER}" > "${CONSUMER}/.factory/rules-VERSION"
-printf '%s\n' "source=kiloz/rulejig-private" > "${CONSUMER}/.factory/rules-SOURCE"
+printf '%s\n' "${VER}" > "${CONSUMER}/.rulejig/rules-VERSION"
+factory_write_source "$CONSUMER" "$SRC_LABEL" "$SRC_URL" "v${VER}" "$SRC_COMMIT"
+factory_write_sha256 "$CONSUMER"
+factory_remove_legacy_meta "$CONSUMER"
 
 echo "Synced factory-rules v${VER} → ${CONSUMER}/.cursor/rules/"
-python3 "$INDEX" "$SRC_ROOT" | cut -f3 | sed "s#^#${CONSUMER}/.cursor/rules/#"
+python3 "$INDEX" "$SRC_ROOT" resolve "$CONSUMER" "$VER" | cut -f3 | sed "s#^#${CONSUMER}/.cursor/rules/#"

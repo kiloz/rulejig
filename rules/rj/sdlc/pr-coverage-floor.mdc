@@ -1,0 +1,26 @@
+---
+description: Pull requests fail when product line coverage is below 74%; do not enforce that floor on CI/CD or main
+alwaysApply: true
+---
+
+# PR coverage floor (>= 74%)
+
+Before opening or updating a pull request, product **line coverage** must be at least **74%**.
+
+This is a **PR gate**. Run it locally before the PR is opened or updated, and again on the pull request. Do **not** enforce the coverage floor on post-merge CI/CD, deploy, or `main` push pipelines.
+
+1. **Measure** with the repo coverage recipe (`just coverage` when that recipe exists). Record each measured surface and the combined total in the PR test plan.
+2. **Fail the PR** when any measured surface, or the combined total, is below 74%.
+3. **Keep CI/CD separate.** Lint, unit tests, typecheck, production build, E2E, and Lighthouse stay on the CI matrix. Those jobs may run the test suite without collecting or enforcing coverage.
+4. **Do not** lower the floor, skip a surface, or broaden excludes to get green (`rj/bug-reproduce-rootcause-regression`).
+5. If a surface cannot be measured, say so in the PR and why. A missing measurement is not a pass.
+
+```text
+❌ just ci-local / GitHub Actions on main fails the build for coverage < 74%
+❌ Open a PR with no coverage numbers
+❌ Drop the floor to 60% because one file is thin
+✅ just coverage (or the repo recipe) before push; PR workflow enforces >= 74%
+✅ main CI/CD runs tests without a coverage floor
+```
+
+Source: owner instruction after RuleJig coverage work on PR #72. Owned by `kiloz/rulejig-private`.

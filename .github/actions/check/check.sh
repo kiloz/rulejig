@@ -18,7 +18,10 @@ if [[ "$MODE" != "full" ]]; then
   exit 1
 fi
 
-PIN_FILE="${CONSUMER}/.factory/rules-VERSION"
+PIN_FILE="${CONSUMER}/.rulejig/rules-VERSION"
+if [[ ! -f "$PIN_FILE" ]]; then
+  PIN_FILE="${CONSUMER}/.factory/rules-VERSION"
+fi
 if [[ ! -f "$PIN_FILE" ]]; then
   echo "MISSING: ${PIN_FILE}" >&2
   exit 1

@@ -1,5 +1,10 @@
 # www-softwareFactory changelog
 
+## 0.4.8 — 2026-12-22
+
+- Add private `kiloz/docker-named-reuse` to `host/igor`: name containers and images, reuse them, and `docker stop` test workers when the gate finishes. Postgres stays `<repo>-postgres` / `<repo>-pgdata` (EDD-IgorDevFactoryHost §5.2, FACT D5).
+- Consumer action: after `v0.4.8` is tagged, re-sync with `--source` pointing at the authoring checkout so `.cursor/rules/kiloz/docker-named-reuse.mdc` is present. The public mirror does not pack `kiloz/` rules.
+
 ## 0.4.7 — 2026-12-22
 
 - Sync writes `rules-VERSION`, `rules-SOURCE`, and `rules-SHA256` under `.rulejig/` and removes leftover `.factory/rules-*` files. Overlays and unrelated files stay.

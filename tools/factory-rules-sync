@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sync namespaced rules into a consumer repo.
 # Packs come from .rulejig/config.yml. No file installs Core only.
+# Optional process: keys copy templates, agile, issue templates, and license.
 # Legacy pins still copy factory-*.mdc.
 # Usage:
 #   factory-rules-sync [--pin X.Y.Z] [--source PATH|URL] [consumer-root]
@@ -84,7 +85,7 @@ resolve_source() {
     if [[ -n "$want" && "$have" != "$want" ]]; then
       if git -C "$SRC_ROOT" rev-parse -q --verify "refs/tags/v${want}^{commit}" >/dev/null 2>&1; then
         TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/factory-rules-sync.XXXXXX")"
-        git -C "$SRC_ROOT" archive "v${want}" rules VERSION | tar -x -C "$TMP_CLONE"
+        factory_archive_pin "$SRC_ROOT" "v${want}" "$TMP_CLONE"
         SRC_ROOT="$TMP_CLONE"
         SRC_COMMIT="$(git -C "$(cd "${src}" && pwd)" rev-parse "v${want}^{commit}")"
       else
@@ -145,6 +146,9 @@ if [[ -z "$INDEX_ROWS" ]]; then
   echo "No rules under ${SRC_ROOT}/rules for this config" >&2
   exit 1
 fi
+if ! PROCESS_ROWS="$(python3 "$INDEX" "$SRC_ROOT" resolve-process "$CONSUMER" "$VER")"; then
+  exit 1
+fi
 
 mkdir -p "${CONSUMER}/.cursor/rules" "${CONSUMER}/.rulejig"
 find "${CONSUMER}/.cursor/rules" -maxdepth 1 -type f -name 'factory-*.mdc' -delete 2>/dev/null || true
@@ -164,5 +168,24 @@ factory_write_source "$CONSUMER" "$SRC_LABEL" "$SRC_URL" "v${VER}" "$SRC_COMMIT"
 factory_write_sha256 "$CONSUMER"
 factory_remove_legacy_meta "$CONSUMER"
 
+PROCESS_DESTS=()
+if [[ -n "${PROCESS_ROWS}" ]]; then
+  while IFS=$'\t' read -r sot dest; do
+    [[ -n "$sot" ]] || continue
+    mkdir -p "$(dirname "${CONSUMER}/${dest}")"
+    cp -a "${SRC_ROOT}/${sot}" "${CONSUMER}/${dest}"
+    PROCESS_DESTS+=("$dest")
+  done <<< "$PROCESS_ROWS"
+fi
+if [[ ${#PROCESS_DESTS[@]} -gt 0 ]]; then
+  factory_write_process_sha256 "$CONSUMER" "${PROCESS_DESTS[@]}"
+else
+  factory_write_process_sha256 "$CONSUMER"
+fi
+
 echo "Synced factory-rules v${VER} → ${CONSUMER}/.cursor/rules/"
 python3 "$INDEX" "$SRC_ROOT" resolve "$CONSUMER" "$VER" | cut -f3 | sed "s#^#${CONSUMER}/.cursor/rules/#"
+if [[ ${#PROCESS_DESTS[@]} -gt 0 ]]; then
+  echo "Synced process packs → ${CONSUMER}"
+  printf '%s\n' "${PROCESS_DESTS[@]}" | sed "s#^#${CONSUMER}/#"
+fi

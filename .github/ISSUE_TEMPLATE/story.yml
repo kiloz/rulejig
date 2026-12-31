@@ -1,0 +1,40 @@
+name: Story
+description: User- or operator-facing deliverable contributing to an Epic.
+title: "[STORY] "
+labels: ["type:story", "story"]
+body:
+  - type: input
+    id: story_id
+    attributes:
+      label: Story ID & Parent Epic
+      description: Short ID plus parent Epic issue number.
+      placeholder: "S1.1 (Parent: #1)"
+    validations:
+      required: true
+  - type: textarea
+    id: user_story
+    attributes:
+      label: User / Operator Story
+      placeholder: "As a <persona>, I want <capability>, so that <value>."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria (Given / When / Then)
+      description: Every criterion should map to verification before closing.
+    validations:
+      required: true
+  - type: textarea
+    id: test_plan
+    attributes:
+      label: Verification & Regression
+      description: Commands, docs checks, or automated tests that prove this Story.
+    validations:
+      required: true
+  - type: textarea
+    id: factory_notes
+    attributes:
+      label: Factory host notes (optional)
+      description: igor-dev paths, Docker loopback octet, Infisical env, UI URL if relevant.
+      placeholder: "Work on igor-dev:~/_src/…; Postgres 127.0.1.N; UI http://10.10.10.2:3000"

@@ -1,0 +1,43 @@
+name: Bug
+description: Report a defect, factory-host breakage, or regression.
+title: "[BUG] "
+labels: ["type:bug", "bug"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - P0 - Host / factory outage (wake, network, shared infra)
+        - P1 - High (blocks agent or multi-repo work)
+        - P2 - Medium (degraded DX / docs drift)
+        - P3 - Low (minor / cosmetic)
+    validations:
+      required: true
+  - type: input
+    id: affected_component
+    attributes:
+      label: Affected Component
+      placeholder: "igor-dev wake / loopback Docker / Infisical / EDD docs / SSH alias"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps & Observed Behavior
+      description: Exact commands (prefer `ssh igor-dev '…'`) and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: regression_test
+    attributes:
+      label: Required Regression Check
+      description: Test, script, or doc assertion that must pass so this cannot recur.
+    validations:
+      required: true

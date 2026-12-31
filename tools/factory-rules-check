@@ -63,7 +63,7 @@ if [[ -d "${SOURCE}/rules" && -f "${SOURCE}/VERSION" ]]; then
     if git -C "$SRC_ROOT" rev-parse -q --verify "refs/tags/v${PIN}^{commit}" >/dev/null 2>&1; then
       REF="v${PIN}"
       TMP_TAG="$(mktemp -d "${TMPDIR:-/tmp}/factory-rules-check.XXXXXX")"
-      git -C "$SRC_ROOT" archive "$REF" rules VERSION | tar -x -C "$TMP_TAG"
+      factory_archive_pin "$SRC_ROOT" "$REF" "$TMP_TAG"
     else
       echo "Pin ${PIN} != source VERSION ${SOT_VER} at ${SRC_ROOT}, and no tag v${PIN} there" >&2
       echo "Re-sync, fetch tags (git fetch --tags), or point --source at the pinned checkout." >&2
@@ -90,6 +90,10 @@ fi
 
 COMPARE_ROOT="${TMP_TAG:-$SRC_ROOT}"
 if ! INDEX_ROWS="$(python3 "$INDEX" "$COMPARE_ROOT" resolve "$CONSUMER" "$PIN")"; then
+  echo "factory-rules-check FAILED (pin v${PIN})" >&2
+  exit 1
+fi
+if ! PROCESS_ROWS="$(python3 "$INDEX" "$COMPARE_ROOT" resolve-process "$CONSUMER" "$PIN")"; then
   echo "factory-rules-check FAILED (pin v${PIN})" >&2
   exit 1
 fi
@@ -126,8 +130,25 @@ for dst in "${CONSUMER}/.cursor/rules"/*/*.mdc; do
   fi
 done
 
+while IFS=$'\t' read -r sot dest; do
+  [[ -n "$sot" ]] || continue
+  target="${CONSUMER}/${dest}"
+  if [[ ! -f "$target" ]]; then
+    echo "MISSING: ${target}" >&2
+    fail=1
+    continue
+  fi
+  if ! cmp -s "${COMPARE_ROOT}/${sot}" "$target"; then
+    echo "DRIFT: ${target} differs from ${REF:-${SRC_ROOT}}:${sot}" >&2
+    fail=1
+  fi
+done <<< "$PROCESS_ROWS"
+
 # Older pins may not have rules-SHA256 yet. When the file exists, it must match.
 if [[ -f "$(factory_sha_path "$CONSUMER")" ]] && ! factory_verify_sha256 "$CONSUMER"; then
+  fail=1
+fi
+if ! factory_verify_process_sha256 "$CONSUMER"; then
   fail=1
 fi
 

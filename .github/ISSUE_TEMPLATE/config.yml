@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Factory docs (/docs)
+    url: https://github.com/kiloz/www-softwareFactory/tree/main/docs
+    about: Review EDD-IgorDevFactoryHost and FACT-* before opening new issues.
+  - name: Host hardware / sleep-wake (computer_igor)
+    url: https://github.com/kiloz/computer_igor
+    about: BOM, burn-in, idle sleep, and factory-*.mdc rules SoT.

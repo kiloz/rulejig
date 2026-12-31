@@ -7,6 +7,18 @@ alwaysApply: true
 
 A sprint stays open until a full retrospective is in the product repo. Merged stories do not close the sprint.
 
+## Confirm the sprint work is complete
+
+Before close-out or any retro draft, list the sprint's open stories, tasks, bugs, and PRs. If any are still open, show them with links and ask the user whether the sprint work is complete. Start the retrospective only after the user confirms. Do not close or defer open work on your own to make the sprint look finished.
+
+## Collect feedback and update agent rules
+
+Always collect user feedback and course corrections, during the sprint and at the retrospective. Integrate them into agent rules so the same correction is not needed twice.
+
+1. Record each correction when the user gives it: what the agent did and what the user wants instead.
+2. At the retrospective, ask the user what went well, what did not, and what to do differently. List the corrections collected during the sprint.
+3. For each correction about agent behavior, add or update an agent rule: a repo overlay for repo-specific behavior, or a harvest candidate for shared behavior. Name that rule in the retro. If a correction needs no rule, say why.
+
 ## Full retro
 
 Use `templates/RETRO-sprint.md`. Every section below is filled:
@@ -15,18 +27,24 @@ Use `templates/RETRO-sprint.md`. Every section below is filled:
 2. Burndown of points remaining versus wall time, including the unplanned-scope table and why each addition entered.
 3. At least three things that went well, from the user and the agent.
 4. At least three improvements, each with root cause, action, owner, and Short, Mid, or Long.
-5. Short, mid, and long backlog updates.
+5. Short, mid, and long backlog updates, plus the course corrections and the agent rules that now carry them.
 6. Next sprint plan: committed stories, Expansion vs Consolidation, and whether the rules pin bumps.
 7. Portable harvest candidates, each marked promote or not.
+8. Stable release tag: the release branch tip is tagged when the sprint shipped a stable slice, or the retro records `N/A` and why.
 
-Write it at the product repo's retro path (`docs/agile/RETRO-*.md`, or that repo's recorded overlay such as `docs/RETRO-*.md`).
+Write it at the product repo's retro path (`docs/agile/NNN-<id>-Retro.md` beside `NNN-<id>-Sprint.md`, or that repo's recorded overlay). Keep the date window inside the file, not in the filename.
+
+## Stable release tag
+
+As part of the retrospective, tag the stable release branch. Use an annotated git tag on that branch tip and push it to origin. Do not move an existing tag. Factory authoring uses `just release-tag` and `just release-tag-push` after a `VERSION` merge. Product repos tag `vX.Y.Z` for the version the sprint declared stable. GitHub Releases are optional. The tag is the mark.
 
 ## Do not
 
 - Say the sprint is done, or start the next sprint's build, while any section above is missing.
 - Close a sprint tracking issue before the retro is filed.
 - Treat a chat summary as the retro.
+- File a retro that shipped a stable slice and left the release branch untagged.
 
 Story PRs may merge during the sprint. The next product story waits until this retro is filed.
 
-Source: `ue-data-feeds` Sprint 4 stories closed with no `RETRO-004`. Owned by `kiloz/www-softwareFactory`.
+Source: `ue-data-feeds` Sprint 4 stories closed with no `RETRO-004`. Feedback and completion checks: RuleJig `004-RJ-Retro`. Owned by `kiloz/www-softwareFactory`.

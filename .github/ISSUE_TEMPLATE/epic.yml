@@ -1,0 +1,45 @@
+name: Epic
+description: Major factory capability or architectural milestone spanning multiple Stories.
+title: "[EPIC] "
+labels: ["type:epic", "epic"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use an **Epic** to group related Stories that deliver a coherent Software Factory outcome
+        (host topology, shared rules, Infisical, multi-repo Docker, agent DX, etc.).
+  - type: input
+    id: epic_id
+    attributes:
+      label: Epic ID
+      description: Short identifier referenced by child Stories (e.g. E1).
+      placeholder: "E1"
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective & Business Value
+      description: What factory / engineering outcome does this Epic deliver?
+    validations:
+      required: true
+  - type: textarea
+    id: docs_refs
+    attributes:
+      label: Linked /docs References
+      description: Link relevant EDD-*, FACT-*, runbooks (this repo or computer_igor).
+      placeholder: "docs/edd/EDD-IgorDevFactoryHost.md, docs/fact/FACT-IgorDevDecisions.md"
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Epic Acceptance Criteria
+      description: Concrete verifiable conditions proving this Epic is complete.
+    validations:
+      required: true
+  - type: textarea
+    id: child_stories
+    attributes:
+      label: Child Stories
+      description: Checklist of Story issues (fill as they are filed).
+      value: |
+        - [ ] # — 

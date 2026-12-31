@@ -47,6 +47,23 @@ for path in "${CONSUMER}/.cursor/rules"/*/*.mdc "${CONSUMER}/.cursor/rules"/fact
   fi
 done
 
+if [[ -f "${CONSUMER}/.rulejig/process-SHA256" ]]; then
+  while read -r hash path; do
+    [[ -n "${path:-}" ]] || continue
+    target="${CONSUMER}/${path}"
+    if [[ ! -f "$target" ]]; then
+      echo "MISSING: ${path}" >&2
+      fail=1
+      continue
+    fi
+    got="$(factory_hash_file "$target")"
+    if [[ "$got" != "$hash" ]]; then
+      echo "DRIFT: ${path}" >&2
+      fail=1
+    fi
+  done < "${CONSUMER}/.rulejig/process-SHA256"
+fi
+
 if [[ "$fail" -ne 0 ]]; then
   echo "factory-offline-check FAILED" >&2
   exit 1

@@ -11,6 +11,7 @@ PUBLIC_NAMESPACE = "rj"
 CATEGORIES = ("core", "sdlc", "security", "topology", "lang", "host", "project")
 NAMESPACE_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+PROCESS_PACKS_SINCE = (0, 4, 12)
 
 
 def rules_dir(root: Path) -> Path:
@@ -210,15 +211,144 @@ def parse_config(path: Path) -> list[str]:
         if line == "packs:":
             section = "packs"
             continue
+        if line == "process:":
+            section = "process"
+            continue
         item = re.fullmatch(r"  - (\S+)", line)
         if item and section == "packs":
             packs.append(item.group(1))
+            continue
+        if item and section == "process":
             continue
         if re.fullmatch(r"[A-Za-z0-9_./-]+:.*", line):
             section = ""
             continue
         raise ValueError(f"unparsed config.yml line: {raw}")
     return packs
+
+
+def version_tuple(version: str) -> tuple[int, int, int]:
+    parts = version.lstrip("v").split(".")
+    nums = [int(part) for part in parts[:3]]
+    while len(nums) < 3:
+        nums.append(0)
+    return nums[0], nums[1], nums[2]
+
+
+def process_packs_enabled(version: str) -> bool:
+    try:
+        return version_tuple(version) >= PROCESS_PACKS_SINCE
+    except ValueError:
+        return False
+
+
+def parse_process(path: Path) -> list[str]:
+    """Return process pack names from the restricted .rulejig/config.yml subset."""
+    packs: list[str] = []
+    section = ""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if line.startswith("pin:"):
+            continue
+        if line == "packs:":
+            section = "packs"
+            continue
+        if line == "process:":
+            section = "process"
+            continue
+        item = re.fullmatch(r"  - (\S+)", line)
+        if item and section == "process":
+            packs.append(item.group(1))
+            continue
+        if item and section == "packs":
+            continue
+        if re.fullmatch(r"[A-Za-z0-9_./-]+:.*", line):
+            section = ""
+            continue
+        raise ValueError(f"unparsed config.yml line: {raw}")
+    return packs
+
+
+def process_packs_path(root: Path) -> Path:
+    return root / "process" / "packs.yml"
+
+
+def parse_process_packs(path: Path) -> dict[str, list[str]]:
+    packs: dict[str, list[str]] = {}
+    current = ""
+    section = ""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        if line == "packs:":
+            section = "packs"
+            current = ""
+            continue
+        if section != "packs":
+            continue
+        header = re.fullmatch(r"  ([A-Za-z0-9_./-]+):", line)
+        if header:
+            current = header.group(1)
+            packs.setdefault(current, [])
+            continue
+        item = re.fullmatch(r"    - (\S+)", line)
+        if item and current:
+            packs[current].append(item.group(1))
+            continue
+        raise ValueError(f"unparsed process/packs.yml line: {raw}")
+    return packs
+
+
+def process_dest(pack: str, sot: str) -> str:
+    if pack == "templates":
+        return f".rulejig/process/templates/{Path(sot).name}"
+    if pack == "agile":
+        rel = sot[len("agile/") :] if sot.startswith("agile/") else Path(sot).name
+        return f".rulejig/process/agile/{rel}"
+    if pack == "issue_templates":
+        return f".github/ISSUE_TEMPLATE/{Path(sot).name}"
+    if pack == "license":
+        return "LICENSE"
+    raise ValueError(f"unknown process pack {pack}")
+
+
+def selected_process_packs(root: Path, consumer: Path, version: str) -> list[str]:
+    if not process_packs_enabled(version):
+        return []
+    path = config_path(consumer)
+    if not path.is_file():
+        return []
+    selected = parse_process(path)
+    if not selected:
+        return []
+    manifest = process_packs_path(root)
+    if not manifest.is_file():
+        raise ValueError(f"missing process/packs.yml at pin {version}")
+    known = parse_process_packs(manifest)
+    for pack in selected:
+        if pack not in known:
+            raise ValueError(f"unknown process pack {pack} at pin {version}")
+    return selected
+
+
+def resolve_process_files(root: Path, consumer: Path, version: str) -> list[tuple[str, str]]:
+    selected = selected_process_packs(root, consumer, version)
+    if not selected:
+        return []
+    manifest = process_packs_path(root)
+    if not manifest.is_file():
+        raise ValueError(f"missing process/packs.yml at pin {version}")
+    known = parse_process_packs(manifest)
+    rows: list[tuple[str, str]] = []
+    for pack in selected:
+        for sot in known[pack]:
+            if not (root / sot).is_file():
+                raise ValueError(f"missing process file {sot} at pin {version}")
+            rows.append((sot, process_dest(pack, sot)))
+    return rows
 
 
 def config_path(consumer: Path) -> Path:
@@ -304,9 +434,9 @@ def main() -> int:
         for error in errors:
             print(error, file=sys.stderr)
         return 1 if errors else 0
-    if command in {"resolve", "ensure-config"}:
+    if command in {"resolve", "ensure-config", "resolve-process"}:
         if len(sys.argv) < 5:
-            print("usage: rule_index.py <source-root> resolve|ensure-config <consumer> <version>", file=sys.stderr)
+            print("usage: rule_index.py <source-root> resolve|ensure-config|resolve-process <consumer> <version>", file=sys.stderr)
             return 2
         consumer = Path(sys.argv[3])
         version = sys.argv[4]
@@ -325,6 +455,10 @@ def main() -> int:
                     print("packs: " + ", ".join(packs))
                 else:
                     print("Core rules only.")
+                return 0
+            if command == "resolve-process":
+                for sot, dest in resolve_process_files(root, consumer, version):
+                    print(f"{sot}\t{dest}")
                 return 0
             print_rows(resolve_rules(root, consumer, version))
             return 0

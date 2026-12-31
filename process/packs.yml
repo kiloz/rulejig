@@ -1,0 +1,24 @@
+# Frozen process-pack file lists. Sync copies these paths from the tagged source.
+# templates and agile land under .rulejig/process/. issue_templates land in
+# .github/ISSUE_TEMPLATE/. license lands on LICENSE.
+
+packs:
+  templates:
+    - templates/SPRINT-plan.md
+    - templates/RETRO-sprint.md
+    - templates/pull_request_template.md
+    - templates/AGENTS.fragment.md
+    - templates/RCA-local-model-bypass.md
+  agile:
+    - agile/CHARTER.md
+    - agile/improvements/SHORT.md
+    - agile/improvements/MID.md
+    - agile/improvements/LONG.md
+  issue_templates:
+    - .github/ISSUE_TEMPLATE/config.yml
+    - .github/ISSUE_TEMPLATE/epic.yml
+    - .github/ISSUE_TEMPLATE/story.yml
+    - .github/ISSUE_TEMPLATE/task.yml
+    - .github/ISSUE_TEMPLATE/bug.yml
+  license:
+    - LICENSE

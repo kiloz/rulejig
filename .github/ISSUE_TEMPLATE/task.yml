@@ -1,0 +1,37 @@
+name: Task
+description: Discrete technical, infrastructure, or documentation work item.
+title: "[TASK] "
+labels: ["type:task"]
+body:
+  - type: input
+    id: parent_ref
+    attributes:
+      label: Parent Story / Epic
+      placeholder: "#2"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Technical Specification
+      description: Concrete deliverables, files, interfaces, or configs to implement.
+    validations:
+      required: true
+  - type: textarea
+    id: definition_of_done
+    attributes:
+      label: Definition of Done
+      value: |
+        - [ ] Implementation merged via PR into `main`
+        - [ ] Verification listed below passes
+        - [ ] Relevant `/docs` updated if design/facts changed
+        - [ ] Linked GitHub Project Status updated
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Steps
+      description: Exact commands or checks (on igor-dev when applicable).
+    validations:
+      required: true

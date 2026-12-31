@@ -7,13 +7,24 @@ alwaysApply: true
 
 Single SoT: **`docs/`**. Before opening or updating a PR, diff living docs against the change. Do not ship code-only PRs when behavior, ops, or env contracts changed.
 
+## Check docs and user input before building
+
+Always check the work against `docs/` and the user's input before implementing.
+
+1. Find the PRD, EDD, FACT, and runbook sections that cover the change, and compare them with the request, the issue, and earlier user instructions.
+2. If they conflict or leave the expected behavior ambiguous, stop. Ask the user clarifying questions that name the conflicting sources and the possible readings.
+3. Wait for the answer before building the affected part. Do not guess, and do not silently pick one source.
+4. Record the answer in the matching doc so the question stays resolved.
+
+This applies especially to authentication, roles, and authorization: confirm who signs in, which role they get, and which actions that role may perform.
+
 ## Taxonomy (search / skip)
 
 | Path | Write when… | Agents may skip when… |
 | :--- | :--- | :--- |
 | `docs/edd/EDD-*.md` | Routes, AuthZ, APIs, storage, topology | Pure runbook edits |
 | `docs/runbook/RunBook_*.md` | Mission when/why, recipe, or in-file Help changes | Pure product/EDD design |
-| `docs/agile/RETRO-*.md` | Sprint retro / burndown / next plan | Feature implementation |
+| `docs/agile/NNN-*-Retro.md` (or recorded overlay `docs/agile/RETRO-*.md`) | Sprint retro / burndown / next plan | Feature implementation |
 | `docs/PRD-*.md` / `RUBRIC-*.md` / `FACT-*.md` | Product / quality bar / durable decisions | Ops-only PRs |
 | `.env.example` (and package-local examples) | Any env key added/renamed (templates only — no secrets) | — (always with env runbook) |
 
@@ -48,4 +59,4 @@ When changing local setup/run steps, update the matching task-runner recipe (`ju
 - ❌ Runbook that forces readers to another file for its own recipe or help
 - ❌ “Docs later” / claiming freshness without opening the file
 
-Source: extracted from `kiloz/www-mydatawiz2`; owned by `kiloz/www-softwareFactory`.
+Source: extracted from `kiloz/www-mydatawiz2`; pre-build check from RuleJig `004-RJ-Retro`; owned by `kiloz/www-softwareFactory`.

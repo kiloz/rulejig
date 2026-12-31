@@ -1,5 +1,62 @@
 # www-softwareFactory changelog
 
+## Unreleased
+
+- Add `tools/factory-prune-local-branches` and `just prune-branches`. The noon Pacific cron deletes merged `~/_src` branches from the local checkout and from origin after asserting the tip is on `origin/<default>` and every location has that work committed. Output is a table of repo, action, branch, location, protected, and reason. Location is `local`, `remote`, or `local+remote`. Protected branches are identified without GitHub branch protection: names that contain `main` / `master` / `prod` / `demo` / `staging-demo` / `staging`, named long-lived branches `develop` / `GoGlobbie.com` / `factory-baseline`, each repo's origin default, and any branch whose tip is a release tag. Dry-run lists every local and origin branch as keep or would-delete and changes nothing. Current branches, protected branches, unpushed commits, and unmerged work stay.
+
+## 0.4.17 — 2026-12-30
+
+- The sync and check actions refuse the private authoring repo, source URLs with credentials, and any source that carries private rules. Every consumer reads public releases with no credential.
+- The sync action opens a PR for repos that have no `.factory` folder, which covers every first adoption and every upgrade after 0.4.7. The PR now includes process-pack files outside `.rulejig/`, and `.rulejig/rules-SOURCE` records the source URL instead of a temporary path.
+- `/builder` offers and counts only the rules in the public release, so `host/igor` is gone. `/start` and `/builder` read the same pin, and tests sync their generated files unchanged.
+- Consumer action: new consumers copy the files from `/start`. Existing consumers that select `host/igor` stay on `0.4.8` with `factory-sync` disabled. Other consumers move their check and sync workflows to the exact tag `v0.4.17`. `1.0.0` still waits until every current EDD is fully executed.
+
+## 0.4.16 — 2026-12-30
+
+- `rj/sprint-close-requires-retro` and `templates/RETRO-sprint.md`: always collect user feedback and course corrections, and integrate them into agent rules. The retro template adds section 5.1 for those corrections. Before close-out, confirm with the user that the sprint work is complete.
+- `rj/docs-runbooks-freshness`: always check work against `docs/` and user input before building. On conflict or ambiguity, stop and ask clarifying questions, then record the answer in the matching doc.
+- `agile/CHARTER.md` and `templates/AGENTS.fragment.md` carry both requirements.
+- Consumer action: after `v0.4.16` is tagged and published, re-sync so the pin is `0.4.16`. Keep check and sync workflows on the exact tag `v0.4.16`. `1.0.0` still waits until every current EDD is fully executed.
+
+## 0.4.15 — 2026-12-25
+
+- Retrospectives tag the stable release branch. `templates/RETRO-sprint.md` and `rj/sprint-close-requires-retro` require an annotated git tag on the release-branch tip when the sprint shipped a stable slice, or `N/A` and why. Factory authoring still uses `just release-tag` and `just release-tag-push` after a `VERSION` merge. GitHub Releases stay optional. The git tag is the mark.
+- Consumer action: after `v0.4.15` is tagged and published, re-sync so the pin is `0.4.15`. Keep check and sync workflows on the exact tag `v0.4.15`. `1.0.0` still waits until every current EDD is fully executed.
+
+## 0.4.14 — 2026-12-24
+
+- `/start` and the config builder offer optional process packs `templates`, `agile`, `issue_templates`, and `license`. Default stays off: generated `.rulejig/config.yml` has no `process:` key until a pack is selected. `license` stays unchecked until the consumer wants the RuleJig `LICENSE` bytes. Core-only rule sync and rule-pack selection stay unchanged.
+- Consumer action: after `v0.4.14` is tagged and published, re-sync so the pin is `0.4.14`. Keep check and sync workflows on the exact tag `v0.4.14`. Add `process:` only if the repo wants those packs. Select `license` only if the repo wants the RuleJig `LICENSE` bytes. `1.0.0` still waits until every current EDD is fully executed.
+
+## 0.4.13 — 2026-12-24
+
+- The public mirror README now shows how to clone a tag, run `factory-rules-sync` and `factory-rules-check`, and call `kiloz/rulejig/.github/actions/check` at the exact 0.x tag.
+- Check still accepts leftover `.factory/` metadata until 1.0.0. `/start` still uses the exact 0.x Action tag.
+- `1.0.0` is not cut in this release. It waits until every current EDD is fully executed.
+- Consumer action: after `v0.4.13` is tagged and published, re-sync so the pin is `0.4.13`. Keep check and sync workflows on the exact tag `v0.4.13`.
+
+## 0.4.12 — 2026-12-24
+
+- Optional process-pack sync: `factory-rules-sync` and `factory-rules-check` read `process:` from `.rulejig/config.yml`. Named packs are `templates`, `agile`, `issue_templates`, and `license`, from the frozen list in `process/packs.yml`. With no `process:` keys, sync stays rules-only. `templates` and `agile` copy under `.rulejig/process/`. `issue_templates` copy into `.github/ISSUE_TEMPLATE/` and leave extra local templates in place. `license` copies `LICENSE` only when selected; an unselected consumer `LICENSE` is not drift. An unknown `process` key fails sync and check, names the key, and changes nothing. Pins older than 0.4.12 ignore `process:` keys. Selected files are recorded in `.rulejig/process-SHA256`. Offline check fails and names `DRIFT` when a managed process file differs. The public mirror allowlist now packs `templates/`, `agile/CHARTER.md` and `agile/improvements/`, `.github/ISSUE_TEMPLATE/`, `process/packs.yml`, and `LICENSE`. `/start` and the config builder do not offer process packs in this release.
+- Consumer action: after `v0.4.12` is tagged and published, re-sync so the tools accept `process:`. Add `process:` only if the repo wants those packs. Select `license` only if the repo wants the RuleJig `LICENSE` bytes. A repo that leaves `process:` unset keeps today's rule-only sync.
+
+## 0.4.11 — 2026-12-24
+
+- Update private `kiloz/mcp-tools`: sprint-status requests use `get_sprint_status` or `just sprint-status`. The report lists live board facts, open PRs, release tags, and recently closed issues, then a **Needs a human** section. Keep/drop, cross-repo blockers, and review order stay with a human.
+- Consumer action: after `v0.4.11` is tagged, re-sync with `--source` pointing at the authoring checkout so `.cursor/rules/kiloz/mcp-tools.mdc` names `get_sprint_status`. The public mirror does not pack `kiloz/` rules.
+
+## 0.4.10 — 2026-12-24
+
+- Add private `kiloz/infisical-secrets` to `sdlc/standard`: every secret is stowed in Infisical, in the repo-aligned project and the application folder. GitHub Actions, Vercel, and gitignored `.env` files are delivery copies. The public mirror does not pack `kiloz/` rules.
+- Consumer action: after `v0.4.10` is tagged, re-sync with `--source` pointing at the authoring checkout so `.cursor/rules/kiloz/infisical-secrets.mdc` is present.
+
+## 0.4.9 — 2026-12-24
+
+- Retrospective template now requires sprint close-out and backlog grooming before the meeting. Sprints stay planned as ~1 wall day; execution may span multiple calendar days and is measured by planned vs actual execution time. Sprint and retro files use `NNN-<id>-Sprint.md` and `NNN-<id>-Retro.md` so a sorted listing keeps each plan beside its retro. Dates stay inside the file. The retro records achieved vs planned, production metrics when they exist, and at least three went-well and three did-not-go-well items from the agent, then the same from the user.
+- `rj/sprint-close-requires-retro` and `rj/docs-runbooks-freshness` name the new retro path. Recorded overlays that still use `docs/agile/RETRO-*.md` stay valid.
+- Plan and PRD feature F-B10: RuleJig may optionally manage and sync templates, agile process files, GitHub issue templates, and licenses. Implementation is [story #81](https://github.com/kiloz/rulejig-private/issues/81). Default remains rule-only sync.
+- Consumer action: after `v0.4.9` is tagged, re-sync so `.cursor/rules/rj/sprint-close-requires-retro.mdc` and `docs-runbooks-freshness.mdc` name `NNN-<id>-Retro.md`. Name new sprint and retro files with that pattern. Existing `RETRO-*.md` files may stay until the product repo records the new overlay.
+
 ## 0.4.8 — 2026-12-22
 
 - Add private `kiloz/docker-named-reuse` to `host/igor`: name containers and images, reuse them, and `docker stop` test workers when the gate finishes. Postgres stays `<repo>-postgres` / `<repo>-pgdata` (EDD-IgorDevFactoryHost §5.2, FACT D5).

@@ -83,6 +83,68 @@ commit=${commit}
 EOF
 }
 
+factory_process_sha_path() {
+  local consumer="$1"
+  printf '%s\n' "${consumer}/.rulejig/process-SHA256"
+}
+
+factory_archive_pin() {
+  local repo="$1" tag="$2" dest="$3"
+  local paths=(rules VERSION)
+  local extra
+  for extra in templates agile process LICENSE .github/ISSUE_TEMPLATE; do
+    if git -C "$repo" cat-file -e "${tag}:${extra}" >/dev/null 2>&1; then
+      paths+=("$extra")
+    fi
+  done
+  git -C "$repo" archive "$tag" "${paths[@]}" | tar -x -C "$dest"
+}
+
+factory_write_process_sha256() {
+  local consumer="$1"
+  shift
+  local out
+  out="$(factory_process_sha_path "$consumer")"
+  mkdir -p "${consumer}/.rulejig"
+  if [[ $# -eq 0 ]]; then
+    rm -f "$out"
+    return 0
+  fi
+  local tmp rel
+  tmp="$(mktemp)"
+  : > "$tmp"
+  for rel in "$@"; do
+    printf '%s  %s\n' "$(factory_hash_file "${consumer}/${rel}")" "$rel" >> "$tmp"
+  done
+  LC_ALL=C sort -k2 "$tmp" > "$out"
+  rm -f "$tmp"
+}
+
+factory_verify_process_sha256() {
+  local consumer="$1"
+  local sha_file
+  sha_file="$(factory_process_sha_path "$consumer")"
+  if [[ ! -f "$sha_file" ]]; then
+    return 0
+  fi
+  local fail=0 hash path target got
+  while read -r hash path; do
+    [[ -n "${path:-}" ]] || continue
+    target="${consumer}/${path}"
+    if [[ ! -f "$target" ]]; then
+      echo "MISSING: ${path}" >&2
+      fail=1
+      continue
+    fi
+    got="$(factory_hash_file "$target")"
+    if [[ "$got" != "$hash" ]]; then
+      echo "DRIFT: ${path}" >&2
+      fail=1
+    fi
+  done < "$sha_file"
+  [[ "$fail" -eq 0 ]]
+}
+
 factory_write_sha256() {
   local consumer="$1"
   local out="${consumer}/.rulejig/rules-SHA256"
@@ -135,4 +197,30 @@ factory_verify_sha256() {
     fi
   done
   [[ "$fail" -eq 0 ]]
+}
+
+# Consumer actions read public sources only. The private authoring repo is never one.
+factory_guard_source() {
+  local src="$1" lower
+  if [[ "$src" =~ ^https?://[^/]*@ ]]; then
+    echo "error: source URL must not contain credentials. Use ${FACTORY_CANONICAL_URL}." >&2
+    return 1
+  fi
+  lower="$(printf '%s' "$src" | tr '[:upper:]' '[:lower:]')"
+  if [[ "$lower" =~ github\.com[/:]kiloz/(rulejig-private|www-softwarefactory)(\.git)?/?$ ]]; then
+    echo "error: the private authoring repo is not a consumer source. Use ${FACTORY_CANONICAL_URL}." >&2
+    return 1
+  fi
+}
+
+# A cloned consumer source may hold public rj/ rules only.
+factory_guard_public_tree() {
+  local tree="$1" dir
+  for dir in "${tree}"/rules/*/; do
+    [[ -d "$dir" ]] || continue
+    if [[ "$(basename "$dir")" != "rj" ]]; then
+      echo "error: source carries private rules. Consumer actions read public sources only. Use ${FACTORY_CANONICAL_URL}." >&2
+      return 1
+    fi
+  done
 }

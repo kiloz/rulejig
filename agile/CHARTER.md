@@ -21,6 +21,7 @@ Operating standard for **all** factories that pin this meta-factory. Product-spe
 
 - Always collect user feedback and course corrections, and integrate them into agent rules (`rj/sprint-close-requires-retro`).
 - Always check work against `docs/` and user input before building. On conflict or ambiguity, stop and ask clarifying questions (`rj/docs-runbooks-freshness`).
+- Before a sprint plan is committed, and again before a Story build starts, review the architecture and the EDDs the planned work depends on. If they disagree, stop and course-correct with the Product Owner (`rj/docs-runbooks-freshness`).
 
 ## Story points
 
@@ -34,7 +35,8 @@ A story is done only when:
 1. Automated gates are green (lint/type/unit/e2e as the factory defines).
 2. A PR is opened using the factory PR template (File-by-File + Critical Code Review).
 3. Docs freshness is asserted for touched living docs (`docs/edd`, `docs/runbook`, `docs/agile` as applicable).
-4. Demo path exists when the story claims a user-visible change (Demo-First). When asked to demonstrate functionality, or when the sprint plan names stakeholder demos, record the running product with spoken narration and commit the video under `docs/agile/demos/` (`rj/record-narrated-demos`).
+4. At the end of every Story, record a narrated demo of the running product that proves the PRD goals named on that Story, and commit the video under `docs/agile/demos/` (`rj/record-narrated-demos`). Finish Story remnants on that Story. Do not leave demo, docs, or issue close-out for sprint-end cleanup.
+5. At the end of every Sprint, record the sprint demos with spoken narration of the demo goals before the retrospective.
 
 ## Mid-sprint scope
 

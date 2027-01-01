@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.4.19 — 2027-01-01
+
+- `rj/record-narrated-demos`: record a narrated demo at the end of every Story and every Sprint. The spoken narration states the demo goals and the PRD goals the Story claims. On igor the voice stays Kokoro-82M.
+- `rj/story-complete-pr-and-tests`: Story definition of done is tied to those PRD goals. Finish demo, docs, and issue remnants on the Story instead of cleaning them up at sprint end.
+- `rj/docs-runbooks-freshness`: before a sprint plan is committed, and again before a Story build starts, review the architecture and the EDDs the planned work depends on. Stop and course-correct with the Product Owner when they disagree.
+- `v0.4.16` and `v0.4.18` are tagged on the authoring repo and published to `kiloz/rulejig`.
+- Consumer action: after `v0.4.19` is tagged and published, re-sync so the pin is `0.4.19`. Existing consumers that select `host/igor` stay on `0.4.8` with `factory-sync` disabled. `1.0.0` still waits until every current EDD is fully executed.
+
 ## 0.4.18 — 2027-01-01
 
 - Add `rj/record-narrated-demos`. When asked to demonstrate functionality, or when a sprint plan names stakeholder demos, record the running product with spoken narration and commit the video under `docs/agile/demos/`. Recipe: `just demo-speak` (Kokoro-82M on igor), `just demo-mux`, [RunBook_RecordNarratedDemos](docs/runbook/RunBook_RecordNarratedDemos.md).

@@ -12,17 +12,25 @@ Copy this file to `docs/agile/NNN-<id>-Sprint.md` so it sorts beside `NNN-<id>-R
 
 ## Goal
 
-One sentence: what “done” looks like at end of day.
+One sentence: what “done” looks like at end of day. Name the PRD scenarios or product goals this sprint will prove.
+
+## Architecture and EDD review
+
+Before this plan is committed, review the architecture and the EDDs the planned stories depend on (`rj/docs-runbooks-freshness`). Record alignment or the course correction here.
+
+| Document | What the plan depends on | Aligned? | Course correction |
+| :--- | :--- | :---: | :--- |
+| `docs/edd/EDD-….md` | … | yes / no | … |
 
 ## Committed stories
 
-| Issue | Story | Points | Expansion or Consolidation | DoD notes |
-| :--- | :--- | :---: | :--- | :--- |
-| #… | … | … | … | gates / demo / docs |
+| Issue | Story | Points | Expansion or Consolidation | PRD goals | DoD notes |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| #… | … | … | … | S… | gates / narrated demo / docs |
 
 ## Stakeholder demos
 
-Record each demo as a narrated video of the running product (`rj/record-narrated-demos`). Commit under `docs/agile/demos/`.
+Record a narrated demo at the end of each Story and at the end of the Sprint. The spoken narration states the demo goals (`rj/record-narrated-demos`). Commit under `docs/agile/demos/`.
 
 ### 1. \<demo title\>
 

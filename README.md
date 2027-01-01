@@ -5,7 +5,7 @@ Public distribution of tagged rule releases. Authoring stays in the private repo
 Consumers pin a release and pull `rj/` rules from this mirror. No factory token is required.
 
 ```bash
-v=0.4.18
+v=0.4.19
 d="$(mktemp -d)"
 git clone -q --depth 1 --branch "v$v" https://github.com/kiloz/rulejig.git "$d"
 "$d/tools/factory-rules-sync" --pin "$v" .
@@ -15,7 +15,7 @@ git clone -q --depth 1 --branch "v$v" https://github.com/kiloz/rulejig.git "$d"
 On a consumer pull request, run the check Action from this mirror at the exact 0.x tag:
 
 ```yaml
-- uses: kiloz/rulejig/.github/actions/check@v0.4.18
+- uses: kiloz/rulejig/.github/actions/check@v0.4.19
   with:
     mode: offline
 ```

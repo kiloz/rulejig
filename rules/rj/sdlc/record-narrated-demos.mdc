@@ -1,19 +1,21 @@
 ---
-description: Record demos that show functionality, with spoken narration, and commit the video
+description: Record narrated demos at the end of every Story and Sprint, with spoken goals
 alwaysApply: true
 ---
 
 # Record narrated demos
 
-When the user asks whether functionality can be demonstrated, asks to show a demo, or a sprint plan names stakeholder demos, record each demo as a video of the running product. A chat walkthrough, a screenshot set, or a silent clip does not satisfy this rule.
+At the end of every Story, and at the end of every Sprint, record a demo of the running product. Also record when the user asks whether functionality can be demonstrated, asks to show a demo, or a sprint plan names stakeholder demos. A chat walkthrough, a screenshot set, or a silent clip does not satisfy this rule.
 
 ## Required agent behavior
 
 1. Drive the live product the way a reviewer would. Show the pass signal from the demo script.
 2. Record the screen while that happens. Use the repo recipe when one exists (`just demo-speak`, `just demo-mux`, and `docs/runbook/RunBook_RecordNarratedDemos.md` in this factory).
-3. Put **spoken narration** on the video. The narration names what is on screen, the action, and the pass or fail signal. Captions alone, a sidecar script, or chat text are not narration.
-4. Commit the video under `docs/agile/demos/`. Link that path from the chat reply, the story or PR, and sprint status when those artifacts exist.
-5. If a step needs the owner (GA4 DebugView, a browser login, a publish approval), record the agent-visible part, narrate the remaining owner step, and say what is still unconfirmed.
+3. Put **spoken narration** on the video. The narration states the demo goals, what is on screen, the action, and the pass or fail signal. Captions alone, a sidecar script, or chat text are not narration.
+4. Tie each Story demo to the PRD scenarios or product goals named on that Story. The narration says which goal the recording is proving.
+5. Commit the video under `docs/agile/demos/`. Link that path from the chat reply, the story or PR, and sprint status when those artifacts exist.
+6. If a step needs the owner (GA4 DebugView, a browser login, a publish approval), record the agent-visible part, narrate the remaining owner step, and say what is still unconfirmed.
+7. On igor, speak the narration with Kokoro-82M (`just demo-speak`, voice `af_heart`). Other hosts use the spoken-narration recipe that repo documents.
 
 ## Do not
 
@@ -21,6 +23,7 @@ When the user asks whether functionality can be demonstrated, asks to show a dem
 - Use generated footage for a product or UI demo.
 - Ship a silent recording and call it narrated.
 - Leave the only copy of the recording in a temp directory or an uncommitted local path.
+- Close a Story, or start a sprint retro, without the committed narrated demo for that Story or Sprint.
 
 ## Anti-patterns
 
@@ -30,4 +33,4 @@ When the user asks whether functionality can be demonstrated, asks to show a dem
 ✅ docs/agile/demos/005-RJ/demo-1-adopt.mp4 with spoken narration of the builder, sync PR, and drift check
 ```
 
-Source: owner correction after RJ-005 demo assessment was a chat walkthrough. Owned by `kiloz/www-softwareFactory`.
+Source: owner correction after RJ-005 demo assessment was a chat walkthrough; retro asked for a narrated demo at the end of every Story and Sprint. Owned by `kiloz/www-softwareFactory`.

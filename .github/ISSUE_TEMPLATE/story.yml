@@ -22,7 +22,7 @@ body:
     id: acceptance_criteria
     attributes:
       label: Acceptance Criteria (Given / When / Then)
-      description: Every criterion should map to verification before closing.
+      description: Every criterion should map to a PRD scenario or product goal, and to verification before closing. Name the narrated demo that will prove those goals.
     validations:
       required: true
   - type: textarea

@@ -18,6 +18,15 @@ Always check the work against `docs/` and the user's input before implementing.
 
 This applies especially to authentication, roles, and authorization: confirm who signs in, which role they get, and which actions that role may perform.
 
+## Review architecture and EDDs against the plan
+
+Before a sprint plan is committed, and again before a Story build starts, review the current architecture and the EDDs that cover the planned work.
+
+1. Name the EDDs, FACT records, and PRD scenarios the plan depends on.
+2. Compare the planned stories with those documents. If the plan and the architecture disagree, stop and ask the Product Owner which one to change.
+3. Record the alignment or the course correction in the sprint plan, and update the matching EDD when the decision changes the design.
+4. Do not start the Story while that review is missing or the disagreement is unresolved.
+
 ## Taxonomy (search / skip)
 
 | Path | Write when… | Agents may skip when… |
@@ -58,5 +67,6 @@ When changing local setup/run steps, update the matching task-runner recipe (`ju
 - ❌ Separate `docs/recipes/` or `docs/help/` folders
 - ❌ Runbook that forces readers to another file for its own recipe or help
 - ❌ “Docs later” / claiming freshness without opening the file
+- ❌ Committing a sprint plan without reviewing the architecture and EDDs the stories depend on
 
-Source: extracted from `kiloz/www-mydatawiz2`; pre-build check from RuleJig `004-RJ-Retro`; owned by `kiloz/www-softwareFactory`.
+Source: extracted from `kiloz/www-mydatawiz2`; pre-build check from RuleJig `004-RJ-Retro`; architecture and EDD plan review from RuleJig `005-RJ-Retro`. Owned by `kiloz/www-softwareFactory`.

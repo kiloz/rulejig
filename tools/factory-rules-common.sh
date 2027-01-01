@@ -198,3 +198,29 @@ factory_verify_sha256() {
   done
   [[ "$fail" -eq 0 ]]
 }
+
+# Consumer actions read public sources only. The private authoring repo is never one.
+factory_guard_source() {
+  local src="$1" lower
+  if [[ "$src" =~ ^https?://[^/]*@ ]]; then
+    echo "error: source URL must not contain credentials. Use ${FACTORY_CANONICAL_URL}." >&2
+    return 1
+  fi
+  lower="$(printf '%s' "$src" | tr '[:upper:]' '[:lower:]')"
+  if [[ "$lower" =~ github\.com[/:]kiloz/(rulejig-private|www-softwarefactory)(\.git)?/?$ ]]; then
+    echo "error: the private authoring repo is not a consumer source. Use ${FACTORY_CANONICAL_URL}." >&2
+    return 1
+  fi
+}
+
+# A cloned consumer source may hold public rj/ rules only.
+factory_guard_public_tree() {
+  local tree="$1" dir
+  for dir in "${tree}"/rules/*/; do
+    [[ -d "$dir" ]] || continue
+    if [[ "$(basename "$dir")" != "rj" ]]; then
+      echo "error: source carries private rules. Consumer actions read public sources only. Use ${FACTORY_CANONICAL_URL}." >&2
+      return 1
+    fi
+  done
+}

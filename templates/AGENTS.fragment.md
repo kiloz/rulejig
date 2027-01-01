@@ -35,6 +35,7 @@
 - Sprints are planned as ~1 wall day. Execution may span multiple calendar days; measure planned vs actual execution time. Before the retro, confirm the sprint work is complete, then close the sprint on the board: review the GitHub Project, close done incidents, split leftover necessary work onto the backlog, and groom irrelevant items.
 - Name sprint files `NNN-<id>-Sprint.md` and `NNN-<id>-Retro.md` so they sort beside each other. Put dates inside the files.
 - Every sprint ends with a full retro using the meta-factory `templates/RETRO-sprint.md` shape (close-out, stable release tag, grooming, achieved vs planned, production metrics if any, burndown, unplanned why, agent ≥3 went well and ≥3 did not go well, then the user, short-mid-long, next plan). Tag the stable release branch as part of that retro. Always collect user feedback and course corrections and integrate them into agent rules. Do not close the sprint or start the next one until that document is filed (`rj/sprint-close-requires-retro.mdc`).
+- When asked to demonstrate functionality, or when the sprint plan names stakeholder demos, record the running product with spoken narration and commit the video under `docs/agile/demos/` (`rj/record-narrated-demos.mdc`).
 - Mid-sprint scope freezes except defects / one-for-one swaps with Product Owner approval.
 
 ## Browser / device-code authentication

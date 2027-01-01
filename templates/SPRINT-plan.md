@@ -20,6 +20,15 @@ One sentence: what “done” looks like at end of day.
 | :--- | :--- | :---: | :--- | :--- |
 | #… | … | … | … | gates / demo / docs |
 
+## Stakeholder demos
+
+Record each demo as a narrated video of the running product (`rj/record-narrated-demos`). Commit under `docs/agile/demos/`.
+
+### 1. \<demo title\>
+
+1. …
+Pass: …
+
 **Total committed points:** P
 
 ## Out of scope (explicit)

@@ -2,7 +2,18 @@
 
 ## Unreleased
 
+## 0.4.18 — 2027-01-01
+
+- Add `rj/record-narrated-demos`. When asked to demonstrate functionality, or when a sprint plan names stakeholder demos, record the running product with spoken narration and commit the video under `docs/agile/demos/`. Recipe: `just demo-speak` (Kokoro-82M on igor), `just demo-mux`, [RunBook_RecordNarratedDemos](docs/runbook/RunBook_RecordNarratedDemos.md).
 - Add `tools/factory-prune-local-branches` and `just prune-branches`. The noon Pacific cron deletes merged `~/_src` branches from the local checkout and from origin after asserting the tip is on `origin/<default>` and every location has that work committed. Output is a table of repo, action, branch, location, protected, and reason. Location is `local`, `remote`, or `local+remote`. Protected branches are identified without GitHub branch protection: names that contain `main` / `master` / `prod` / `demo` / `staging-demo` / `staging`, named long-lived branches `develop` / `GoGlobbie.com` / `factory-baseline`, each repo's origin default, and any branch whose tip is a release tag. Dry-run lists every local and origin branch as keep or would-delete and changes nothing. Current branches, protected branches, unpushed commits, and unmerged work stay.
+- Consumer action: after `v0.4.18` is tagged and published, re-sync so the pin is `0.4.18`. Existing consumers that select `host/igor` stay on `0.4.8` with `factory-sync` disabled. `1.0.0` still waits until every current EDD is fully executed.
+
+## 0.4.17 — 2026-12-30
+
+- The sync and check actions refuse the private authoring repo, source URLs with credentials, and any source that carries private rules. Every consumer reads public releases with no credential.
+- The sync action opens a PR for repos that have no `.factory` folder, which covers every first adoption and every upgrade after 0.4.7. The PR now includes process-pack files outside `.rulejig/`, and `.rulejig/rules-SOURCE` records the source URL instead of a temporary path.
+- `/builder` offers and counts only the rules in the public release, so `host/igor` is gone. `/start` and `/builder` read the same pin, and tests sync their generated files unchanged.
+- Consumer action: new consumers copy the files from `/start`. Existing consumers that select `host/igor` stay on `0.4.8` with `factory-sync` disabled. Other consumers move their check and sync workflows to the exact tag `v0.4.17`. `1.0.0` still waits until every current EDD is fully executed.
 
 ## 0.4.16 — 2026-12-30
 

@@ -34,7 +34,7 @@ A story is done only when:
 1. Automated gates are green (lint/type/unit/e2e as the factory defines).
 2. A PR is opened using the factory PR template (File-by-File + Critical Code Review).
 3. Docs freshness is asserted for touched living docs (`docs/edd`, `docs/runbook`, `docs/agile` as applicable).
-4. Demo path exists when the story claims a user-visible change (Demo-First).
+4. Demo path exists when the story claims a user-visible change (Demo-First). When asked to demonstrate functionality, or when the sprint plan names stakeholder demos, record the running product with spoken narration and commit the video under `docs/agile/demos/` (`rj/record-narrated-demos`).
 
 ## Mid-sprint scope
 

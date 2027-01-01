@@ -15,6 +15,7 @@ packs:
     - rj/pr-test-plan-context
     - rj/docs-runbooks-freshness
     - rj/sprint-close-requires-retro
+    - rj/record-narrated-demos
     - rj/kill-dev-server-before-spawn
     - rj/dev-rc-daemons
     - rj/large-downloads-use-downloader

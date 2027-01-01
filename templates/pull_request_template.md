@@ -2,7 +2,7 @@
 
 - Closes / addresses issue(s): #
 - SDLC Phase: `[ ] Expansion` | `[ ] Consolidation (Refactor / Simplify)`
-- Factory rules pin: `v0.4.16` (`kiloz/rulejig-private`)
+- Factory rules pin: `v0.4.18` (`kiloz/rulejig-private`)
 
 ## File-by-File Change Guide (Required on Every PR)
 

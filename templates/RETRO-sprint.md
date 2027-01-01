@@ -36,7 +36,7 @@ Before P1, confirm that the sprint work is complete. If sprint stories, tasks, b
 
 Close a Story, Task, or Bug only when its acceptance criteria are met and every child Task or Bug is closed (`rj/story-open-while-children-open`). A merged PR is evidence, not automatic close.
 
-1. Comment the evidence (PR, gate, demo).
+1. Comment the evidence (PR, gate, demo). A functionality demo is the committed narrated video under `docs/agile/demos/` (`rj/record-narrated-demos`).
 2. Close the issue.
 3. Set Project Status to Done.
 

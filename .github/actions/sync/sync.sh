@@ -13,9 +13,6 @@ SOURCE="${RULEJIG_SOURCE:-https://github.com/kiloz/rulejig.git}"
 SYNC_TOKEN="${RULEJIG_SYNC_TOKEN:-}"
 
 bash "${MIRROR_ROOT}/tools/rulejig-auto-merge-guard" "$AUTO_MERGE" "$SYNC_TOKEN"
-# shellcheck source=../../../tools/factory-rules-common.sh
-source "${MIRROR_ROOT}/tools/factory-rules-common.sh"
-factory_guard_source "$SOURCE"
 
 PIN=""
 if [[ -f "${CONSUMER}/.rulejig/rules-VERSION" ]]; then
@@ -66,13 +63,8 @@ if [[ -n "$PIN" && "$PIN" == "$TARGET" ]]; then
 fi
 
 git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v${TARGET}" "$CLONE_SRC" "${TMP}/src"
-factory_guard_public_tree "${TMP}/src"
 bash "${TMP}/src/tools/factory-rules-sync" --source "${TMP}/src" --pin "$TARGET" "$CONSUMER"
 bash "${MIRROR_ROOT}/tools/factory-write-sha256" "$CONSUMER"
-
-# The sync tool saw a temp clone. Record where that clone came from.
-factory_write_source "$CONSUMER" "$(factory_source_label "$CLONE_SRC")" "$CLONE_SRC" "v${TARGET}" \
-  "$(git -C "${TMP}/src" rev-parse HEAD)"
 
 if [[ "${RULEJIG_SYNC_APPLY_ONLY:-}" == "1" ]]; then
   echo "ok: applied v${TARGET} (no PR)"
@@ -83,20 +75,7 @@ BRANCH="factory/rules-v${TARGET}"
 git -C "$CONSUMER" config user.name "rulejig-sync"
 git -C "$CONSUMER" config user.email "sync@rulejig.local"
 git -C "$CONSUMER" checkout -B "$BRANCH"
-# git add fails on a pathspec that matches nothing, so name only paths in use.
-STAGE=(.cursor/rules .rulejig)
-# .factory is staged only to record the removal of legacy metadata.
-if [[ -n "$(git -C "$CONSUMER" ls-files -- .factory)" ]]; then
-  STAGE+=(.factory)
-fi
-# Process packs such as issue_templates and license live outside .rulejig.
-PROCESS_SHA="$(factory_process_sha_path "$CONSUMER")"
-if [[ -f "$PROCESS_SHA" ]]; then
-  while read -r _hash path; do
-    [[ -n "${path:-}" ]] && STAGE+=("$path")
-  done < "$PROCESS_SHA"
-fi
-git -C "$CONSUMER" add -A -- "${STAGE[@]}"
+git -C "$CONSUMER" add -A -- .cursor/rules .rulejig .factory
 if git -C "$CONSUMER" diff --cached --quiet; then
   echo "ok: no file changes for v${TARGET}"
   exit 0

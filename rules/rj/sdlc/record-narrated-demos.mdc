@@ -9,7 +9,7 @@ At the end of every Story, and at the end of every Sprint, record a demo of the 
 
 ## Required agent behavior
 
-1. Drive the live product the way a reviewer would. Show the pass signal from the demo script.
+1. Drive the live product the way a reviewer would. Show the pass signal from the demo script. Move at human-visible speed: pause on each screen, move a visible pointer to the control being used, and type at human speed.
 2. Record the screen while that happens. Use the repo recipe when one exists (`just demo-speak`, `just demo-mux`, and `docs/runbook/RunBook_RecordNarratedDemos.md` in this factory).
 3. Put **spoken narration** on the video. The narration states the demo goals, what is on screen, the action, and the pass or fail signal. Captions alone, a sidecar script, or chat text are not narration.
 4. Tie each Story demo to the PRD scenarios or product goals named on that Story. The narration says which goal the recording is proving.
@@ -33,4 +33,4 @@ At the end of every Story, and at the end of every Sprint, record a demo of the 
 ✅ docs/agile/demos/005-RJ/demo-1-adopt.mp4 with spoken narration of the builder, sync PR, and drift check
 ```
 
-Source: owner correction after RJ-005 demo assessment was a chat walkthrough; retro asked for a narrated demo at the end of every Story and Sprint. Owned by `kiloz/www-softwareFactory`.
+Source: owner correction after RJ-005 demo assessment was a chat walkthrough; retro asked for a narrated demo at the end of every Story and Sprint. Human-visible pacing, pointer, and typing from the owner after accepting the RJ-S32 demo. Owned by `kiloz/www-softwareFactory`.

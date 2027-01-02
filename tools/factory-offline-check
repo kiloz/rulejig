@@ -37,6 +37,24 @@ while read -r hash path; do
   fi
 done < "$SHA_FILE"
 
+if [[ -f "${CONSUMER}/.rulejig/private-SHA256" ]]; then
+  while read -r hash path; do
+    [[ -n "${path:-}" ]] || continue
+    expected["$path"]=1
+    target="${CONSUMER}/${path}"
+    if [[ ! -f "$target" ]]; then
+      echo "MISSING: ${path}" >&2
+      fail=1
+      continue
+    fi
+    got="$(factory_hash_file "$target")"
+    if [[ "$got" != "$hash" ]]; then
+      echo "DRIFT: ${path}" >&2
+      fail=1
+    fi
+  done < "${CONSUMER}/.rulejig/private-SHA256"
+fi
+
 shopt -s nullglob
 for path in "${CONSUMER}/.cursor/rules"/*/*.mdc "${CONSUMER}/.cursor/rules"/factory-*.mdc; do
   [[ -f "$path" ]] || continue

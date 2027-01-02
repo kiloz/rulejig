@@ -42,11 +42,20 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-CONSUMER="$(cd "${CONSUMER:-.}" && pwd)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=factory-rules-common.sh
 source "${SCRIPT_DIR}/factory-rules-common.sh"
 INDEX="${SCRIPT_DIR}/rule_index.py"
+
+if [[ -z "$SOURCE" ]]; then
+  SOURCE="${FACTORY_SOURCE:-$FACTORY_CANONICAL_URL}"
+fi
+# Refuse the authoring repo before touching the consumer directory.
+if factory_is_git_url "$SOURCE"; then
+  factory_guard_source "$SOURCE" || exit 1
+fi
+
+CONSUMER="$(cd "${CONSUMER:-.}" && pwd)"
 
 TMP_CLONE=""
 cleanup() {
@@ -55,10 +64,6 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
-
-if [[ -z "$SOURCE" ]]; then
-  SOURCE="${FACTORY_SOURCE:-$FACTORY_CANONICAL_URL}"
-fi
 
 # Remote fetch needs a pin. A local maintainer source without --pin still
 # syncs that checkout's VERSION, which is how `just sync` upgrades a consumer.
@@ -152,8 +157,33 @@ fi
 
 mkdir -p "${CONSUMER}/.cursor/rules" "${CONSUMER}/.rulejig"
 find "${CONSUMER}/.cursor/rules" -maxdepth 1 -type f -name 'factory-*.mdc' -delete 2>/dev/null || true
-# Namespaced copies are RuleJig-owned. Top-level overlay files stay.
-find "${CONSUMER}/.cursor/rules" -mindepth 2 -maxdepth 2 -type f -name '*.mdc' -delete 2>/dev/null || true
+# Public sync owns public namespaces only. Private kiloz/ copies stay for a later private sync.
+public_namespaces="$(python3 - "${SRC_ROOT}/rules/packs.yml" <<'PY'
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+names = ["rj"]
+if path.is_file():
+    section = ""
+    found = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if line == "namespaces:":
+            section = "namespaces"
+            continue
+        if line == "packs:":
+            break
+        if section == "namespaces" and line.endswith(": public"):
+            found.append(line.strip().split(":", 1)[0].strip())
+    if found:
+        names = found
+print("\n".join(names))
+PY
+)"
+while IFS= read -r ns; do
+  [[ -n "$ns" ]] || continue
+  find "${CONSUMER}/.cursor/rules/${ns}" -maxdepth 1 -type f -name '*.mdc' -delete 2>/dev/null || true
+done <<< "$public_namespaces"
 find "${CONSUMER}/.cursor/rules" -mindepth 1 -maxdepth 1 -type d -empty -delete 2>/dev/null || true
 
 while IFS=$'\t' read -r _id sot consumer _ns _cat _vis _layout; do

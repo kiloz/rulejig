@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.4.20 — 2027-01-01
+
+- `rj/record-narrated-demos`: drive the recording at human-visible speed. Move a visible pointer to the control being used, and type at human speed.
+- Private-rule sync: a granted private repo pulls public `rj/` from the git mirror and private rules from `GET /api/private-sync`. GitHub Actions OIDC is the preferred proof. A hashed per-repo token is the fallback. Public repos are refused. Public and private checksums live in `rules-SHA256` and `private-SHA256`. Public sync leaves existing private namespaces in place. Apply `008_repo_grants.sql` before hosted grants.
+- Consumer action: after `v0.4.20` is tagged and published, re-sync so the pin is `0.4.20`. Existing consumers that select `host/igor` stay on `0.4.8` with `factory-sync` disabled. `1.0.0` still waits until every current EDD is fully executed.
+
 ## 0.4.19 — 2027-01-01
 
 - `rj/record-narrated-demos`: record a narrated demo at the end of every Story and every Sprint. The spoken narration states the demo goals and the PRD goals the Story claims. On igor the voice stays Kokoro-82M.

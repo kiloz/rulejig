@@ -124,10 +124,15 @@ for dst in "${CONSUMER}/.cursor/rules"/factory-*.mdc; do
 done
 for dst in "${CONSUMER}/.cursor/rules"/*/*.mdc; do
   rel="${dst#"${CONSUMER}/.cursor/rules/"}"
-  if ! grep -qxF "$rel" <<< "$EXPECTED"; then
-    echo "EXTRA: ${dst} not in ${REF:-SoT} rules/" >&2
-    fail=1
+  if grep -qxF "$rel" <<< "$EXPECTED"; then
+    continue
   fi
+  # Private rules are listed in private-SHA256, not the public source tree.
+  if [[ -f "${CONSUMER}/.rulejig/private-SHA256" ]] && grep -q "  .cursor/rules/${rel}$" "${CONSUMER}/.rulejig/private-SHA256"; then
+    continue
+  fi
+  echo "EXTRA: ${dst} not in ${REF:-SoT} rules/" >&2
+  fail=1
 done
 
 while IFS=$'\t' read -r sot dest; do

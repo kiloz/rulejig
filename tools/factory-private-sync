@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Pull granted private rules from the RuleJig API into a consumer repo.
+# Public rj/ rules still come from factory-rules-sync and the public mirror.
+# Usage:
+#   factory-private-sync [consumer-root]
+# Env:
+#   RULEJIG_PRIVATE_API     default https://www.rulejig.com
+#   RULEJIG_PRIVATE_TOKEN   fallback per-repo token
+#   GITHUB_REPOSITORY       owner/name of the consumer
+#   GITHUB_REPOSITORY_VISIBILITY  public repos are refused
+#   ACTIONS_ID_TOKEN_REQUEST_URL / ACTIONS_ID_TOKEN_REQUEST_TOKEN  OIDC
+set -euo pipefail
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  sed -n '2,12p' "$0"
+  exit 0
+fi
+
+CONSUMER="$(cd "${1:-.}" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=factory-rules-common.sh
+source "${SCRIPT_DIR}/factory-rules-common.sh"
+
+API="${RULEJIG_PRIVATE_API:-https://www.rulejig.com}"
+TOKEN="${RULEJIG_PRIVATE_TOKEN:-}"
+REPO="${GITHUB_REPOSITORY:-}"
+VISIBILITY="${GITHUB_REPOSITORY_VISIBILITY:-private}"
+CONFIG="${CONSUMER}/.rulejig/config.yml"
+
+if [[ "$VISIBILITY" == "public" ]]; then
+  echo "error: private rules install only in private repos" >&2
+  exit 1
+fi
+
+if [[ ! -f "$CONFIG" ]]; then
+  echo "error: missing ${CONFIG}" >&2
+  exit 1
+fi
+
+mapfile -t ORGS < <(python3 - "$CONFIG" <<'PY'
+import sys
+from pathlib import Path
+section = ""
+for raw in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+    line = raw.split("#", 1)[0].rstrip()
+    if line == "private:":
+        section = "private"
+        continue
+    if line.endswith(":") and not line.startswith(" "):
+        section = ""
+        continue
+    if section != "private":
+        continue
+    text = line.strip()
+    if text.startswith("- org:"):
+        print(text.split(":", 1)[1].strip())
+    elif text.startswith("- "):
+        print(text[2:].strip())
+PY
+)
+
+if [[ ${#ORGS[@]} -eq 0 ]]; then
+  echo "ok: no private org listed in ${CONFIG}"
+  exit 0
+fi
+
+if [[ -z "$REPO" ]]; then
+  echo "error: GITHUB_REPOSITORY is required for private sync" >&2
+  exit 1
+fi
+
+oidc_token() {
+  local url="${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
+  local req="${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
+  [[ -n "$url" && -n "$req" ]] || return 1
+  local sep="?"
+  [[ "$url" == *\?* ]] && sep="&"
+  python3 - "$url" "$req" "$sep" <<'PY'
+import json, sys, urllib.request
+url, token, sep = sys.argv[1], sys.argv[2], sys.argv[3]
+req = urllib.request.Request(
+    f"{url}{sep}audience=https://www.rulejig.com",
+    headers={"Authorization": f"Bearer {token}"},
+)
+with urllib.request.urlopen(req, timeout=15) as response:
+    body = json.loads(response.read().decode())
+print(body["value"])
+PY
+}
+
+AUTH="$TOKEN"
+if [[ -z "$AUTH" ]]; then
+  AUTH="$(oidc_token || true)"
+fi
+if [[ -z "$AUTH" ]]; then
+  echo "error: private sync needs RULEJIG_PRIVATE_TOKEN or GitHub Actions OIDC" >&2
+  exit 1
+fi
+
+mkdir -p "${CONSUMER}/.cursor/rules" "${CONSUMER}/.rulejig"
+for org in "${ORGS[@]}"; do
+  [[ -n "$org" ]] || continue
+  tmp="$(mktemp)"
+  code="$(curl -sS -o "$tmp" -w '%{http_code}' \
+    -H "Authorization: Bearer ${AUTH}" \
+    -H "Accept: application/json" \
+    "${API%/}/api/private-sync?org=${org}&repo=${REPO}")"
+  if [[ "$code" != "200" ]]; then
+    echo "error: private sync for ${org} returned HTTP ${code}" >&2
+    cat "$tmp" >&2 || true
+    rm -f "$tmp"
+    exit 1
+  fi
+  python3 - "$CONSUMER" "$tmp" <<'PY'
+import json, sys
+from pathlib import Path
+consumer = Path(sys.argv[1])
+body = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+for rule in body.get("rules") or []:
+    rel = str(rule.get("path") or "")
+    if not rel or ".." in rel or rel.startswith("/"):
+        raise SystemExit(f"refusing private rule path {rel!r}")
+    dest = consumer / ".cursor" / "rules" / rel
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(str(rule.get("text") or ""), encoding="utf-8")
+    print(dest)
+PY
+  rm -f "$tmp"
+done
+
+factory_write_sha256 "$CONSUMER"
+echo "ok: private sync → ${CONSUMER}/.cursor/rules/"

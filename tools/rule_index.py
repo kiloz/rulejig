@@ -214,11 +214,18 @@ def parse_config(path: Path) -> list[str]:
         if line == "process:":
             section = "process"
             continue
+        if line == "private:":
+            section = "private"
+            continue
         item = re.fullmatch(r"  - (\S+)", line)
         if item and section == "packs":
             packs.append(item.group(1))
             continue
         if item and section == "process":
+            continue
+        if section == "private" and (
+            re.fullmatch(r"  - org: \S+", line) or re.fullmatch(r"  - \S+", line)
+        ):
             continue
         if re.fullmatch(r"[A-Za-z0-9_./-]+:.*", line):
             section = ""
@@ -258,11 +265,18 @@ def parse_process(path: Path) -> list[str]:
         if line == "process:":
             section = "process"
             continue
+        if line == "private:":
+            section = "private"
+            continue
         item = re.fullmatch(r"  - (\S+)", line)
         if item and section == "process":
             packs.append(item.group(1))
             continue
         if item and section == "packs":
+            continue
+        if section == "private" and (
+            re.fullmatch(r"  - org: \S+", line) or re.fullmatch(r"  - \S+", line)
+        ):
             continue
         if re.fullmatch(r"[A-Za-z0-9_./-]+:.*", line):
             section = ""

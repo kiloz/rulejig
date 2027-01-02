@@ -27,6 +27,17 @@ factory_sha_path() {
   fi
 }
 
+factory_private_sha_path() {
+  local consumer="$1"
+  printf '%s\n' "${consumer}/.rulejig/private-SHA256"
+}
+
+# Public copies live under rj/ or legacy factory-*.mdc. Other namespaces are private.
+factory_is_private_rule_rel() {
+  local rel="$1"
+  [[ "$rel" == .cursor/rules/*/*.mdc && "$rel" != .cursor/rules/rj/* ]]
+}
+
 factory_remove_legacy_meta() {
   local consumer="$1"
   rm -f "${consumer}/.factory/rules-VERSION" "${consumer}/.factory/rules-SOURCE" "${consumer}/.factory/rules-SHA256"
@@ -145,9 +156,8 @@ factory_verify_process_sha256() {
   [[ "$fail" -eq 0 ]]
 }
 
-factory_write_sha256() {
-  local consumer="$1"
-  local out="${consumer}/.rulejig/rules-SHA256"
+factory_write_named_sha256() {
+  local consumer="$1" out="$2" kind="$3"
   mkdir -p "${consumer}/.rulejig"
   local tmp path rel
   tmp="$(mktemp)"
@@ -156,25 +166,54 @@ factory_write_sha256() {
   for path in "${consumer}/.cursor/rules"/*/*.mdc "${consumer}/.cursor/rules"/factory-*.mdc; do
     [[ -f "$path" ]] || continue
     rel="${path#"${consumer}/"}"
+    if [[ "$kind" == "public" ]] && factory_is_private_rule_rel "$rel"; then
+      continue
+    fi
+    if [[ "$kind" == "private" ]] && ! factory_is_private_rule_rel "$rel"; then
+      continue
+    fi
     printf '%s  %s\n' "$(factory_hash_file "$path")" "$rel" >> "$tmp"
   done
   LC_ALL=C sort -k2 "$tmp" > "$out"
   rm -f "$tmp"
 }
 
-factory_verify_sha256() {
+factory_consumer_has_private_rules() {
+  local consumer="$1" path rel
+  shopt -s nullglob
+  for path in "${consumer}/.cursor/rules"/*/*.mdc; do
+    [[ -f "$path" ]] || continue
+    rel="${path#"${consumer}/"}"
+    if factory_is_private_rule_rel "$rel"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+factory_write_sha256() {
   local consumer="$1"
-  local sha_file
-  sha_file="$(factory_sha_path "$consumer")"
-  if [[ ! -f "$sha_file" ]]; then
-    echo "MISSING: ${sha_file}" >&2
-    return 1
+  local out="${consumer}/.rulejig/rules-SHA256"
+  local private_out
+  private_out="$(factory_private_sha_path "$consumer")"
+  mkdir -p "${consumer}/.rulejig"
+  # Split checksums once private rules exist. Combined 0.4.8 files stay valid
+  # until that consumer re-syncs, because verify still reads a combined SHA
+  # when private-SHA256 is absent.
+  if factory_consumer_has_private_rules "$consumer"; then
+    factory_write_named_sha256 "$consumer" "$out" public
+    factory_write_named_sha256 "$consumer" "$private_out" private
+  else
+    factory_write_named_sha256 "$consumer" "$out" all
+    rm -f "$private_out"
   fi
+}
+
+factory_verify_sha_file() {
+  local consumer="$1" sha_file="$2"
   local fail=0 hash path target got
-  declare -A expected=()
   while read -r hash path; do
     [[ -n "${path:-}" ]] || continue
-    expected["$path"]=1
     target="${consumer}/${path}"
     if [[ ! -f "$target" ]]; then
       echo "MISSING: ${path}" >&2
@@ -187,6 +226,36 @@ factory_verify_sha256() {
       fail=1
     fi
   done < "$sha_file"
+  [[ "$fail" -eq 0 ]]
+}
+
+factory_verify_sha256() {
+  local consumer="$1"
+  local sha_file private_file
+  sha_file="$(factory_sha_path "$consumer")"
+  private_file="$(factory_private_sha_path "$consumer")"
+  if [[ ! -f "$sha_file" ]]; then
+    echo "MISSING: ${sha_file}" >&2
+    return 1
+  fi
+  local fail=0 hash path
+  declare -A expected=()
+  if ! factory_verify_sha_file "$consumer" "$sha_file"; then
+    fail=1
+  fi
+  while read -r hash path; do
+    [[ -n "${path:-}" ]] || continue
+    expected["$path"]=1
+  done < "$sha_file"
+  if [[ -f "$private_file" ]]; then
+    if ! factory_verify_sha_file "$consumer" "$private_file"; then
+      fail=1
+    fi
+    while read -r hash path; do
+      [[ -n "${path:-}" ]] || continue
+      expected["$path"]=1
+    done < "$private_file"
+  fi
   shopt -s nullglob
   for path in "${consumer}/.cursor/rules"/*/*.mdc "${consumer}/.cursor/rules"/factory-*.mdc; do
     [[ -f "$path" ]] || continue

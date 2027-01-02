@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Write .rulejig/rules-SHA256 for namespaced synced rules. GNU sha256sum text format.
+# Write public .rulejig/rules-SHA256 and, when private rules exist, private-SHA256.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

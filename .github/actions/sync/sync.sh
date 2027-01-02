@@ -69,6 +69,14 @@ git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v${TARGET}" "
 factory_guard_public_tree "${TMP}/src"
 bash "${TMP}/src/tools/factory-rules-sync" --source "${TMP}/src" --pin "$TARGET" "$CONSUMER"
 bash "${MIRROR_ROOT}/tools/factory-write-sha256" "$CONSUMER"
+if [[ -f "${CONSUMER}/.rulejig/config.yml" ]] && grep -q '^private:' "${CONSUMER}/.rulejig/config.yml"; then
+  PRIVATE_SYNC="${MIRROR_ROOT}/tools/factory-private-sync"
+  if [[ ! -x "$PRIVATE_SYNC" && ! -f "$PRIVATE_SYNC" ]]; then
+    echo "error: private org is listed but factory-private-sync is missing" >&2
+    exit 1
+  fi
+  bash "$PRIVATE_SYNC" "$CONSUMER"
+fi
 
 # The sync tool saw a temp clone. Record where that clone came from.
 factory_write_source "$CONSUMER" "$(factory_source_label "$CLONE_SRC")" "$CLONE_SRC" "v${TARGET}" \
